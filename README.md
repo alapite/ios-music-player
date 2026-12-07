@@ -87,3 +87,5 @@ xcrun devicectl device copy from --device "$IPHONE" \
 ```
 
 Set `IPHONE` to the test device’s name or identifier and `APP_BUNDLE_ID` to the signed app’s bundle identifier. The trace contains library metadata; keep exported copies outside the repository. Release builds exclude the trace.
+
+See [Stage 6 verification](STAGE_6_VERIFICATION.md) for the clean-build results and outstanding iPhone acceptance checks.
