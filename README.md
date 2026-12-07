@@ -28,6 +28,7 @@ xcodebuild -project MusicPlayer.xcodeproj -scheme MusicPlayer \
 - `MusicPlayer/Integration/` contains `LiveSongStore`, the shared MusicKit song store.
 - `MusicPlayer/Shuffle/` contains the artist-spacing shuffle. The app supplies system randomness, and tests inject a seeded generator.
 - `MusicPlayerTests/` contains the app-hosted Swift Testing suite. `MusicPlayerTests/Fixtures/` contains fixture builders and the seeded `SplitMix64` generator.
+- `MusicPlayer/Playback/` contains the ordered queue adapter and system playback observation.
 - [AGENTS.md](AGENTS.md) describes the red–green–refactor workflow.
 
 `MusicPlayer/` and `MusicPlayerTests/` are Xcode synchronized folders. Add Swift files to the corresponding directory; Xcode assigns them to that target without a project-file edit.
@@ -59,3 +60,5 @@ xcodebuild -project MusicPlayer.xcodeproj -target MusicPlayer \
 ```
 
 Verify live music authorization and system playback on a physical iPhone once the adapters are integrated. [Apple’s MusicKit setup instructions](https://developer.apple.com/help/account/services/musickit/)
+
+In the live app, construct `LiveSystemMusicPlayer(store:)` with the library loader's store. If a submission reports `PreparedQueuePlaybackError`, call `play()` to retry the assigned queue without replacing it or setting native shuffle again. Subscribe to `playbackStates()` for the currently observed song and playback status.
