@@ -1,0 +1,121 @@
+import Combine
+import Foundation
+import MusicKit
+import UIKit
+
+@MainActor
+final class LiveSystemMusicPlayer: MusicPlaying {
+    enum Rejection: Error, Equatable {
+        case emptyQueue
+        case submissionInProgress
+    }
+
+    struct PreparedQueuePlaybackError: LocalizedError {
+        let cause: any Error
+
+        var errorDescription: String? { cause.localizedDescription }
+    }
+
+    private let store: LiveSongStore
+    private let driver: any SystemPlaybackDriving
+    private var submitting = false
+    private var observations: [UUID: AnyCancellable] = [:]
+    private var foregroundObservation: AnyCancellable?
+
+    init(
+        store: LiveSongStore,
+        driver: any SystemPlaybackDriving = SystemMusicPlayerDriver(),
+        notifications: NotificationCenter = .default
+    ) {
+        self.store = store
+        self.driver = driver
+        foregroundObservation = notifications.publisher(for: UIApplication.didBecomeActiveNotification)
+            .sink { @Sendable [weak self] _ in
+                Task { @MainActor in self?.driver.refreshObservation() }
+            }
+    }
+
+    func submitQueue(_ entries: [LibraryEntry], generation: LibraryGeneration) async throws {
+        guard !submitting else { throw Rejection.submissionInProgress }
+        guard !entries.isEmpty else { throw Rejection.emptyQueue }
+
+        let songs = try store.resolve(generation: generation, songIDs: entries.map(\.songID))
+        try Task.checkCancellation()
+
+        submitting = true
+        defer { submitting = false }
+        // Resolution and assignment share a single main-actor turn.
+        driver.disableShuffle()
+        driver.replaceQueue(with: songs)
+        do {
+            try await driver.play()
+        } catch {
+            throw PreparedQueuePlaybackError(cause: error)
+        }
+    }
+
+    func playbackStates() -> AsyncStream<PlaybackState> {
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: PlaybackState.self,
+            bufferingPolicy: .bufferingNewest(1)
+        )
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor in self?.observations[id] = nil }
+        }
+        var latest = readPlaybackState()
+        continuation.yield(latest)
+        let subscription = driver.observeChanges { [weak self] in
+            guard let self else { return }
+            let current = self.readPlaybackState()
+            guard current != latest else { return }
+            latest = current
+            continuation.yield(current)
+        }
+        observations[id] = AnyCancellable {
+            subscription.cancel()
+            continuation.finish()
+        }
+        return stream
+    }
+
+    func play() async throws {
+        try await driver.play()
+    }
+
+    func pause() {
+        driver.pause()
+    }
+
+    func skipToNextEntry() async throws {
+        try await driver.skipToNextEntry()
+    }
+
+    private func readPlaybackState() -> PlaybackState {
+        let entry = driver.currentEntry
+        let song: Song?
+        if case let .song(resolved)? = entry?.item {
+            song = resolved
+        } else {
+            song = entry?.transientItem as? Song
+        }
+        return PlaybackState(
+            status: Self.status(for: driver.playbackStatus),
+            songID: song?.id.rawValue,
+            title: entry?.title,
+            artist: song?.artistName ?? entry?.subtitle
+        )
+    }
+
+    private static func status(for status: MusicKit.MusicPlayer.PlaybackStatus) -> PlaybackState.Status {
+        switch status {
+        case .stopped: .stopped
+        case .playing: .playing
+        case .paused: .paused
+        case .interrupted: .interrupted
+        case .seekingForward: .seekingForward
+        case .seekingBackward: .seekingBackward
+        @unknown default: .unknown
+        }
+    }
+}
