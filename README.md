@@ -71,3 +71,19 @@ xcodebuild -project MusicPlayer.xcodeproj -target MusicPlayer \
 ```
 
 Verify live music authorization and system playback on a physical iPhone with demo mode off. If startup fails after the shuffle queue was assigned, **Retry Playback** attempts to start that same queue. [Apple’s MusicKit setup instructions](https://developer.apple.com/help/account/services/musickit/)
+
+### Capture the submitted shuffle order
+
+For device acceptance, add `-traceShuffleQueue` to the Debug scheme’s **Run → Arguments** and leave `-demoLibrary` off. After an explicit shuffle, the app saves the latest submitted queue to `Library/Caches/MusicPlayerShuffleTrace.json` in its local sandbox. The file contains the submission time, count, and ordered song IDs and titles. It is written when the playback attempt returns, even if playback fails; a rejected queue or **Retry Playback** leaves the previous file intact.
+
+Copy the trace to a fresh local directory after each submission you want to keep:
+
+```sh
+trace_dir=$(mktemp -d) || exit 1
+xcrun devicectl device copy from --device "$IPHONE" \
+  --domain-type appDataContainer --domain-identifier "$APP_BUNDLE_ID" \
+  --source Library/Caches/MusicPlayerShuffleTrace.json \
+  --destination "$trace_dir/MusicPlayerShuffleTrace.json"
+```
+
+Set `IPHONE` to the test device’s name or identifier and `APP_BUNDLE_ID` to the signed app’s bundle identifier. The trace contains library metadata; keep exported copies outside the repository. Release builds exclude the trace.

@@ -12,8 +12,18 @@ struct MusicPlayerServicesTests {
     }
 
     #if DEBUG
+    @Test func queueTracingIsOptInForLivePlayback() throws {
+        let ordinary = MusicPlayerServices.make(arguments: ["MusicPlayer"])
+        let tracing = MusicPlayerServices.make(arguments: ["MusicPlayer", "-traceShuffleQueue"])
+        let ordinaryPlayer = try #require(ordinary.player as? LiveSystemMusicPlayer)
+        let tracedPlayer = try #require(tracing.player as? LiveSystemMusicPlayer)
+
+        #expect(ordinaryPlayer.queueSubmissionTrace == nil)
+        #expect(tracedPlayer.queueSubmissionTrace?.fileURL.lastPathComponent == "MusicPlayerShuffleTrace.json")
+    }
+
     @Test func debugDemoLoadsAndShufflesWithoutLiveAdapters() async throws {
-        let services = MusicPlayerServices.make(arguments: ["MusicPlayer", "-demoLibrary"])
+        let services = MusicPlayerServices.make(arguments: ["MusicPlayer", "-demoLibrary", "-traceShuffleQueue"])
         #expect(services.authorization is DemoMusicServices)
         #expect(services.library is DemoMusicServices)
         #expect(services.player is DemoMusicServices)

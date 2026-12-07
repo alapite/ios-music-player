@@ -196,7 +196,92 @@ struct LiveSystemMusicPlayerTests {
         #expect(songs.count == 10_000)
         #expect(songs.map(\.id.rawValue) == order.map(\.songID))
     }
+
+    #if DEBUG
+    @Test func traceRecordsResolvedSongOrderAndSurvivesPlaybackFailure() async throws {
+        let fixture = Fixture()
+        let first = try MusicKitFixture.song("first", title: "First Title")
+        let second = try MusicKitFixture.song("second", title: "Second Title")
+        let generation = fixture.store.publish([first, second])
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let trace = try #require(QueueSubmissionTrace.requested(arguments: ["-traceShuffleQueue"], directory: directory))
+        fixture.adapter.queueSubmissionTrace = trace
+        fixture.driver.playError = .unavailable
+
+        await #expect(throws: LiveSystemMusicPlayer.PreparedQueuePlaybackError.self) {
+            try await fixture.adapter.submitQueue([
+                LibraryFixture.entry("second-copy", songID: "second", title: "Displayed title"),
+                LibraryFixture.entry("first"),
+                LibraryFixture.entry("second"),
+            ], generation: generation)
+        }
+
+        let original = try Data(contentsOf: trace.fileURL)
+        let report = try TraceReport.decode(original)
+        #expect(report.count == 3)
+        #expect(report.songs.map(\.songID) == ["second", "first", "second"])
+        #expect(report.songs.map(\.title) == ["Second Title", "First Title", "Second Title"])
+
+        fixture.driver.playError = nil
+        try await fixture.adapter.play()
+
+        #expect(try Data(contentsOf: trace.fileURL) == original)
+    }
+
+    @Test func rejectedQueueLeavesTheLastSuccessfulSubmissionTraceIntact() async throws {
+        let fixture = Fixture()
+        let generation = fixture.store.publish([try MusicKitFixture.song("first")])
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let trace = try #require(QueueSubmissionTrace.requested(arguments: ["-traceShuffleQueue"], directory: directory))
+        fixture.adapter.queueSubmissionTrace = trace
+        try await fixture.adapter.submitQueue([LibraryFixture.entry("first")], generation: generation)
+        let original = try Data(contentsOf: trace.fileURL)
+
+        await #expect(throws: LiveSongStore.ResolutionError.missingSong("missing")) {
+            try await fixture.adapter.submitQueue([LibraryFixture.entry("missing")], generation: generation)
+        }
+
+        #expect(try Data(contentsOf: trace.fileURL) == original)
+    }
+
+    @Test func unavailableTraceDirectoryDoesNotPreventPlayback() async throws {
+        let fixture = Fixture()
+        let song = try MusicKitFixture.song("first")
+        let generation = fixture.store.publish([song])
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try Data().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let trace = try #require(QueueSubmissionTrace.requested(arguments: ["-traceShuffleQueue"], directory: file))
+        fixture.adapter.queueSubmissionTrace = trace
+
+        try await fixture.adapter.submitQueue([LibraryFixture.entry("first")], generation: generation)
+
+        #expect(fixture.driver.commands == [.disableShuffle, .replace([song]), .play])
+        #expect(!FileManager.default.fileExists(atPath: trace.fileURL.path))
+    }
+    #endif
 }
+
+#if DEBUG
+private struct TraceReport: Decodable {
+    struct Song: Decodable {
+        let songID: String
+        let title: String
+    }
+
+    let submittedAt: Date
+    let count: Int
+    let songs: [Song]
+
+    static func decode(_ data: Data) throws -> Self {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(Self.self, from: data)
+    }
+}
+#endif
 
 @MainActor
 private struct Fixture {

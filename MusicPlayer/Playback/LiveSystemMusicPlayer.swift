@@ -22,6 +22,10 @@ final class LiveSystemMusicPlayer: MusicPlaying {
     private var observations: [UUID: AnyCancellable] = [:]
     private var foregroundObservation: AnyCancellable?
 
+    #if DEBUG
+    var queueSubmissionTrace: QueueSubmissionTrace?
+    #endif
+
     init(
         store: LiveSongStore,
         driver: any SystemPlaybackDriving = SystemMusicPlayerDriver(),
@@ -47,6 +51,16 @@ final class LiveSystemMusicPlayer: MusicPlaying {
         // Resolution and assignment share a single main-actor turn.
         driver.disableShuffle()
         driver.replaceQueue(with: songs)
+        #if DEBUG
+        let trace = queueSubmissionTrace
+        let submittedAt = trace.map { _ in Date.now }
+        defer {
+            // Write after the play attempt so disk I/O does not delay starting playback.
+            if let trace, let submittedAt {
+                trace.record(songs, submittedAt: submittedAt)
+            }
+        }
+        #endif
         do {
             try await driver.play()
         } catch {

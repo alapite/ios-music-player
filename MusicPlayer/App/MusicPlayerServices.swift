@@ -17,10 +17,14 @@ struct MusicPlayerServices {
 
         let authorization = LiveMusicAuthorization()
         let store = LiveSongStore()
+        let player = LiveSystemMusicPlayer(store: store)
+        #if DEBUG
+        player.queueSubmissionTrace = QueueSubmissionTrace.requested(arguments: arguments)
+        #endif
         return Self(
             authorization: authorization,
             library: LiveLibraryLoader(authorization: authorization, store: store),
-            player: LiveSystemMusicPlayer(store: store),
+            player: player,
             orderEntries: orderWithSystemRandomness
         )
     }
