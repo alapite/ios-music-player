@@ -1,0 +1,4 @@
+MUSICPLAYER_DEVELOPMENT_TEAM =
+MUSICPLAYER_BUNDLE_IDENTIFIER = com.example.MusicPlayer
+
+#include? "Local.xcconfig"

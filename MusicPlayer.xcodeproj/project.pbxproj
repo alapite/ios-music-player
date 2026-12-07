@@ -6,11 +6,6 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		874A270B68BA9F2E232BA098 /* AppConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DDEE9E99D2E456A8B1661FD /* AppConfigurationTests.swift */; };
-		9F9B6BB9D9A95DCBFB9E60DE /* MusicPlayerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C4F2FB3CA8B3E90897A7DA /* MusicPlayerApp.swift */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXContainerItemProxy section */
 		F384403954D5F8FDFBEFD7CA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -22,11 +17,23 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		02C4F2FB3CA8B3E90897A7DA /* MusicPlayerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayerApp.swift; sourceTree = "<group>"; };
+		2E9897334C2441519DA93083 /* Project.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Project.xcconfig; sourceTree = "<group>"; };
 		397EABB9A25E681AAFFABF26 /* MusicPlayer.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MusicPlayer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AB764F54292C42623155083 /* MusicPlayerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MusicPlayerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		8DDEE9E99D2E456A8B1661FD /* AppConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigurationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		493DE5B1C1E7DF3551A7BB82 /* MusicPlayerTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MusicPlayerTests;
+			sourceTree = "<group>";
+		};
+		6AE8D30A051ECF29132B8DF9 /* MusicPlayer */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MusicPlayer;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXGroup section */
 		2294F0FFA68A72A607B67FDB /* Products */ = {
@@ -38,37 +45,14 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		493DE5B1C1E7DF3551A7BB82 /* MusicPlayerTests */ = {
-			isa = PBXGroup;
-			children = (
-				8DDEE9E99D2E456A8B1661FD /* AppConfigurationTests.swift */,
-			);
-			path = MusicPlayerTests;
-			sourceTree = "<group>";
-		};
-		6AE8D30A051ECF29132B8DF9 /* MusicPlayer */ = {
-			isa = PBXGroup;
-			children = (
-				D9370CF1C11E25C00E996D60 /* App */,
-			);
-			path = MusicPlayer;
-			sourceTree = "<group>";
-		};
 		6E986E9889D5BA7D5A4BD128 = {
 			isa = PBXGroup;
 			children = (
 				6AE8D30A051ECF29132B8DF9 /* MusicPlayer */,
 				493DE5B1C1E7DF3551A7BB82 /* MusicPlayerTests */,
+				2E9897334C2441519DA93083 /* Project.xcconfig */,
 				2294F0FFA68A72A607B67FDB /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		D9370CF1C11E25C00E996D60 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				02C4F2FB3CA8B3E90897A7DA /* MusicPlayerApp.swift */,
-			);
-			path = App;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -83,6 +67,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				6AE8D30A051ECF29132B8DF9 /* MusicPlayer */,
 			);
 			name = MusicPlayer;
 			packageProductDependencies = (
@@ -101,6 +88,9 @@
 			);
 			dependencies = (
 				14A6158D47E7E1490B6613B5 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				493DE5B1C1E7DF3551A7BB82 /* MusicPlayerTests */,
 			);
 			name = MusicPlayerTests;
 			packageProductDependencies = (
@@ -145,7 +135,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9F9B6BB9D9A95DCBFB9E60DE /* MusicPlayerApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -153,7 +142,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				874A270B68BA9F2E232BA098 /* AppConfigurationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -174,6 +162,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(MUSICPLAYER_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Music Player";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Music Player uses your music library to shuffle and play your songs.";
@@ -183,7 +172,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.MusicPlayer;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MUSICPLAYER_BUNDLE_IDENTIFIER)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -191,6 +180,7 @@
 		};
 		64FFB95621C17B124D2CF0ED /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2E9897334C2441519DA93083 /* Project.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -249,13 +239,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = "$(MUSICPLAYER_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.MusicPlayerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MUSICPLAYER_BUNDLE_IDENTIFIER)Tests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MusicPlayer.app/MusicPlayer";
@@ -268,6 +259,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(MUSICPLAYER_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Music Player";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Music Player uses your music library to shuffle and play your songs.";
@@ -277,7 +269,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.MusicPlayer;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MUSICPLAYER_BUNDLE_IDENTIFIER)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -285,6 +277,7 @@
 		};
 		C4B4C10107F670024DCBAFFD /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2E9897334C2441519DA93083 /* Project.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -350,13 +343,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = "$(MUSICPLAYER_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.MusicPlayerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MUSICPLAYER_BUNDLE_IDENTIFIER)Tests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MusicPlayer.app/MusicPlayer";

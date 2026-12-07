@@ -22,10 +22,38 @@ xcodebuild -project MusicPlayer.xcodeproj -scheme MusicPlayer \
 
 ## Project layout
 
-- `MusicPlayer/App/` contains the SwiftUI entry point.
-- `MusicPlayerTests/` contains the app-hosted Swift Testing suite.
+- `MusicPlayer/App/` contains the SwiftUI entry point and the main-actor `LibraryCoordinator`.
+- `MusicPlayer/Domain/` contains library, authorization, and playback contracts that do not depend on MusicKit.
+- `MusicPlayer/Integration/` contains `LiveSongStore`, the shared MusicKit song store.
+- `MusicPlayerTests/` contains the app-hosted Swift Testing suite. `MusicPlayerTests/Fixtures/` contains fixture builders and the seeded `SplitMix64` generator.
 - [AGENTS.md](AGENTS.md) describes the red–green–refactor workflow.
+
+`MusicPlayer/` and `MusicPlayerTests/` are Xcode synchronized folders. Add Swift files to the corresponding directory; Xcode assigns them to that target without a project-file edit.
+
+### Library-to-playback handoff
+
+The coordinator accepts an entry-ordering function and hands the resulting entries and snapshot generation to `MusicPlaying.submitQueue`. Each entry's `occurrenceID` is unique within the snapshot; two entries can share a `songID`. Playback reports only the current song ID and display metadata available from the player.
+
+Share one `LiveSongStore` between the live library and playback adapters. After a complete successful load, publish the songs and return the resulting generation in `LibrarySnapshot`. On loss of authorization, invalidate the library and its store synchronously. In the playback adapter, resolve the snapshot generation and ordered song IDs, then assign the queue on the main actor before any suspension. A resolution error must leave the player's queue unchanged.
+
+Stage 1 wires the coordinator into the app with placeholder services. Live authorization, library loading, and system playback are wired in later stages.
 
 ## Testing MusicKit on iPhone
 
-The app target includes an Apple Music usage description. For device testing, replace the placeholder bundle identifier `com.example.MusicPlayer` with your registered identifier, choose your signing team in Xcode, and enable MusicKit for the App ID in the Apple Developer portal. Verify music authorization and system playback on a physical iPhone. [Apple’s MusicKit setup instructions](https://developer.apple.com/help/account/services/musickit/)
+The project loads `Project.xcconfig` in Debug and Release. The simulator works without a signing team and defaults to `com.example.MusicPlayer` for the app and `com.example.MusicPlayerTests` for its hosted tests.
+
+For device testing, create a git-ignored `Local.xcconfig` in the repository root:
+
+```xcconfig
+MUSICPLAYER_DEVELOPMENT_TEAM = YOUR_TEAM_ID
+MUSICPLAYER_BUNDLE_IDENTIFIER = com.yourcompany.MusicPlayer
+```
+
+Use your registered App ID and enable MusicKit for it in the Apple Developer portal. The test bundle ID uses the app ID with `Tests` appended. Inspect the effective settings for both targets with:
+
+```sh
+xcodebuild -project MusicPlayer.xcodeproj -target MusicPlayer \
+  -target MusicPlayerTests -configuration Debug -sdk iphoneos -showBuildSettings
+```
+
+Verify live music authorization and system playback on a physical iPhone once the adapters are integrated. [Apple’s MusicKit setup instructions](https://developer.apple.com/help/account/services/musickit/)
