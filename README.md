@@ -24,6 +24,7 @@ xcodebuild -project MusicPlayer.xcodeproj -scheme MusicPlayer \
 
 - `MusicPlayer/App/` contains the SwiftUI entry point and the main-actor `LibraryCoordinator`.
 - `MusicPlayer/Domain/` contains library, authorization, and playback contracts that do not depend on MusicKit.
+- `MusicPlayer/Library/` contains the live MusicKit authorization adapter and paginated library loader.
 - `MusicPlayer/Integration/` contains `LiveSongStore`, the shared MusicKit song store.
 - `MusicPlayerTests/` contains the app-hosted Swift Testing suite. `MusicPlayerTests/Fixtures/` contains fixture builders and the seeded `SplitMix64` generator.
 - [AGENTS.md](AGENTS.md) describes the red–green–refactor workflow.
@@ -36,7 +37,7 @@ The coordinator accepts an entry-ordering function and hands the resulting entri
 
 Share one `LiveSongStore` between the live library and playback adapters. After a complete successful load, publish the songs and return the resulting generation in `LibrarySnapshot`. On loss of authorization, invalidate the library and its store synchronously. In the playback adapter, resolve the snapshot generation and ordered song IDs, then assign the queue on the main actor before any suspension. A resolution error must leave the player's queue unchanged.
 
-Stage 1 wires the coordinator into the app with placeholder services. Live authorization, library loading, and system playback are wired in later stages.
+For live wiring, pass `LiveMusicAuthorization` to both the coordinator and `LiveLibraryLoader`, and call `request()` from the explicit Connect Music action. The app entry point uses placeholder services until the listener flow is wired.
 
 ## Testing MusicKit on iPhone
 
