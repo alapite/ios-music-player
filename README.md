@@ -1,6 +1,6 @@
 # MusicPlayer
 
-MusicPlayer is a native SwiftUI app for iPhone. The app will determine the custom shuffle order and use MusicKit’s `SystemMusicPlayer` for playback.
+MusicPlayer is a native SwiftUI app for iPhone. It shuffles the playable songs in your library with artist spacing and uses MusicKit’s `SystemMusicPlayer` for playback.
 
 ## Build and run
 
@@ -24,11 +24,12 @@ xcodebuild -project MusicPlayer.xcodeproj -scheme MusicPlayer \
 
 - `MusicPlayer/App/` contains the SwiftUI entry point and the main-actor `LibraryCoordinator`.
 - `MusicPlayer/Domain/` contains library, authorization, and playback contracts that do not depend on MusicKit.
-- `MusicPlayer/Library/` contains the live MusicKit authorization adapter and paginated library loader.
+- `MusicPlayer/Features/Library/` contains the listener screen, Now Playing controls, and their presentation state.
 - `MusicPlayer/Integration/` contains `LiveSongStore`, the shared MusicKit song store.
+- `MusicPlayer/Library/` contains the live MusicKit authorization adapter and paginated library loader.
+- `MusicPlayer/Playback/` contains the ordered queue adapter and system playback observation.
 - `MusicPlayer/Shuffle/` contains the artist-spacing shuffle. The app supplies system randomness, and tests inject a seeded generator.
 - `MusicPlayerTests/` contains the app-hosted Swift Testing suite. `MusicPlayerTests/Fixtures/` contains fixture builders and the seeded `SplitMix64` generator.
-- `MusicPlayer/Playback/` contains the ordered queue adapter and system playback observation.
 - [AGENTS.md](AGENTS.md) describes the red–green–refactor workflow.
 
 `MusicPlayer/` and `MusicPlayerTests/` are Xcode synchronized folders. Add Swift files to the corresponding directory; Xcode assigns them to that target without a project-file edit.
@@ -39,7 +40,17 @@ The coordinator accepts an entry-ordering function and hands the resulting entri
 
 Share one `LiveSongStore` between the live library and playback adapters. After a complete successful load, publish the songs and return the resulting generation in `LibrarySnapshot`. On loss of authorization, invalidate the library and its store synchronously. In the playback adapter, resolve the snapshot generation and ordered song IDs, then assign the queue on the main actor before any suspension. A resolution error must leave the player's queue unchanged.
 
-For live wiring, pass `LiveMusicAuthorization` to both the coordinator and `LiveLibraryLoader`, and call `request()` from the explicit Connect Music action. The app entry point uses placeholder services until the listener flow is wired.
+Ordinary launches use the live MusicKit adapters. Launch and foreground re-entry check authorization, but only **Connect Music** prompts for it. Now Playing shows the state reported by the system player independently of the library list.
+
+### Simulator demo
+
+Add `-demoLibrary` under the Debug scheme’s **Run → Arguments**, or launch the installed Debug app on the simulator:
+
+```sh
+xcrun simctl launch 'iPhone 17 Pro' com.example.MusicPlayer -demoLibrary
+```
+
+The demo uses an in-memory library and simulates playback without music access. Tap **Shuffle Library** to exercise the flow, or add `-demoPlaying` alongside `-demoLibrary` to start with an existing simulated session. Release builds exclude the demo.
 
 ## Testing MusicKit on iPhone
 
@@ -59,6 +70,4 @@ xcodebuild -project MusicPlayer.xcodeproj -target MusicPlayer \
   -target MusicPlayerTests -configuration Debug -sdk iphoneos -showBuildSettings
 ```
 
-Verify live music authorization and system playback on a physical iPhone once the adapters are integrated. [Apple’s MusicKit setup instructions](https://developer.apple.com/help/account/services/musickit/)
-
-In the live app, construct `LiveSystemMusicPlayer(store:)` with the library loader's store. If a submission reports `PreparedQueuePlaybackError`, call `play()` to retry the assigned queue without replacing it or setting native shuffle again. Subscribe to `playbackStates()` for the currently observed song and playback status.
+Verify live music authorization and system playback on a physical iPhone with demo mode off. If startup fails after the shuffle queue was assigned, **Retry Playback** attempts to start that same queue. [Apple’s MusicKit setup instructions](https://developer.apple.com/help/account/services/musickit/)

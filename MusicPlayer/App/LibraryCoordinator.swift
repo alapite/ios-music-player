@@ -10,7 +10,7 @@ final class LibraryCoordinator {
 
     var isLoadingLibrary: Bool { loadID != nil }
 
-    let player: any MusicPlaying
+    private let player: any MusicPlaying
     private let authorization: any LibraryAuthorizing
     private let library: any LibraryLoading
     private let orderEntries: ([LibraryEntry]) -> [LibraryEntry]
@@ -43,10 +43,10 @@ final class LibraryCoordinator {
         do {
             loaded = try await library.load()
         } catch {
-            guard loadID == request else { return }
+            guard loadID == request, checkAuthorization() else { return }
             throw error
         }
-        guard loadID == request else { return }
+        guard loadID == request, checkAuthorization() else { return }
         try Task.checkCancellation()
         snapshot = loaded
     }
