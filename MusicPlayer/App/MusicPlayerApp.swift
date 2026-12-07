@@ -18,7 +18,10 @@ struct MusicPlayerApp: App {
             authorization: services,
             library: services,
             player: services,
-            orderEntries: { $0.shuffled() }
+            orderEntries: { entries in
+                var generator = SystemRandomNumberGenerator()
+                return ArtistSpacingShuffle.order(entries, using: &generator)
+            }
         )
     }
 }

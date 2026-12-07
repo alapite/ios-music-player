@@ -25,6 +25,7 @@ xcodebuild -project MusicPlayer.xcodeproj -scheme MusicPlayer \
 - `MusicPlayer/App/` contains the SwiftUI entry point and the main-actor `LibraryCoordinator`.
 - `MusicPlayer/Domain/` contains library, authorization, and playback contracts that do not depend on MusicKit.
 - `MusicPlayer/Integration/` contains `LiveSongStore`, the shared MusicKit song store.
+- `MusicPlayer/Shuffle/` contains the artist-spacing shuffle. The app supplies system randomness, and tests inject a seeded generator.
 - `MusicPlayerTests/` contains the app-hosted Swift Testing suite. `MusicPlayerTests/Fixtures/` contains fixture builders and the seeded `SplitMix64` generator.
 - [AGENTS.md](AGENTS.md) describes the red–green–refactor workflow.
 
