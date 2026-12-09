@@ -51,7 +51,7 @@ final class LibraryScreenModel {
         }
     }
 
-    var entries: [LibraryEntry] { coordinator.snapshot?.entries ?? [] }
+    var entries: [LibraryEntry] { coordinator.submittedOrder ?? coordinator.snapshot?.entries ?? [] }
     var isPlaybackBusy: Bool { activePlaybackAction != nil }
     var isShuffling: Bool { activePlaybackAction == .shuffle }
     var canShuffle: Bool { phase == .ready && !isPlaybackBusy }

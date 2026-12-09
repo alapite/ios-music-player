@@ -33,6 +33,7 @@ struct LibraryScreenModelTests {
         await observation.value
 
         #expect(fixture.services.commands == [.submit([second, first], fixture.services.snapshot.generation)])
+        #expect(fixture.model.entries == [second, first])
         #expect(fixture.model.playback?.songID == second.songID)
         #expect(fixture.model.playback?.status == .playing)
     }
@@ -153,16 +154,18 @@ struct LibraryScreenModelTests {
 
     @Test func preparedQueueErrorCanRetryPlayWithoutReshuffling() async {
         let entry = LibraryFixture.entry("first")
-        let fixture = Fixture(status: .authorized, entries: [entry])
+        let second = LibraryFixture.entry("second")
+        let fixture = Fixture(status: .authorized, entries: [entry, second])
         fixture.services.submissionError = LiveSystemMusicPlayer.PreparedQueuePlaybackError(cause: FeatureServices.Failure.unavailable)
         await fixture.model.refreshAuthorization()
 
         await fixture.model.performPlayback(.shuffle)
         #expect(fixture.model.playbackFailure?.retryAction == .play)
+        #expect(fixture.model.entries == [second, entry])
 
         await fixture.model.retryPlayback()
 
-        #expect(fixture.services.commands == [.submit([entry], fixture.services.snapshot.generation), .play])
+        #expect(fixture.services.commands == [.submit([second, entry], fixture.services.snapshot.generation), .play])
         #expect(fixture.model.playbackFailure == nil)
     }
 

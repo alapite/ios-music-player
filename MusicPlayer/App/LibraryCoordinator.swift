@@ -6,6 +6,7 @@ import Observation
 final class LibraryCoordinator {
     private(set) var authorizationStatus: LibraryAuthorizationStatus = .notDetermined
     private(set) var snapshot: LibrarySnapshot?
+    private(set) var submittedOrder: [LibraryEntry]?
     private(set) var isSubmittingQueue = false
 
     var isLoadingLibrary: Bool { loadID != nil }
@@ -48,6 +49,9 @@ final class LibraryCoordinator {
         }
         guard loadID == request, checkAuthorization() else { return }
         try Task.checkCancellation()
+        if loaded.entries != snapshot?.entries {
+            submittedOrder = nil
+        }
         snapshot = loaded
     }
 
@@ -57,7 +61,19 @@ final class LibraryCoordinator {
 
         isSubmittingQueue = true
         defer { isSubmittingQueue = false }
-        try await player.submitQueue(orderEntries(snapshot.entries), generation: snapshot.generation)
+        let order = orderEntries(snapshot.entries)
+        do {
+            try await player.submitQueue(order, generation: snapshot.generation)
+        } catch let error as LiveSystemMusicPlayer.PreparedQueuePlaybackError {
+            recordSubmittedOrder(order, for: snapshot)
+            throw error
+        }
+        recordSubmittedOrder(order, for: snapshot)
+    }
+
+    private func recordSubmittedOrder(_ order: [LibraryEntry], for source: LibrarySnapshot) {
+        guard snapshot?.generation == source.generation else { return }
+        submittedOrder = order
     }
 
     private func checkAuthorization() -> Bool {
@@ -66,6 +82,7 @@ final class LibraryCoordinator {
             library.invalidate()
             loadID = nil
             snapshot = nil
+            submittedOrder = nil
             return false
         }
         return true
