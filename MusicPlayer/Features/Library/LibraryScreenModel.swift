@@ -39,22 +39,29 @@ final class LibraryScreenModel {
     private(set) var playbackFailure: PlaybackFailure?
 
     var phase: Phase {
-        if refreshID != nil || !hasCheckedAccess { return .loading }
         if isConnecting { return .connecting }
+        if !hasCheckedAccess { return .loading }
         switch coordinator.authorizationStatus {
         case .notDetermined: return .connect
         case .denied: return .denied
         case .restricted: return .restricted
         case .authorized:
-            if let loadError { return .failed(loadError) }
+            if coordinator.snapshot == nil {
+                if refreshID != nil { return .loading }
+                if let loadError { return .failed(loadError) }
+                return .loading
+            }
             return entries.isEmpty ? .empty : .ready
         }
     }
 
-    var entries: [LibraryEntry] { coordinator.submittedOrder ?? coordinator.snapshot?.entries ?? [] }
+    var entries: [LibraryEntry] { coordinator.snapshot?.entries ?? [] }
+    var submittedPlayback: SubmittedPlayback? { coordinator.submittedPlayback }
+    var isRefreshingLibrary: Bool { coordinator.snapshot != nil && refreshID != nil }
+    var refreshFailure: String? { coordinator.snapshot != nil && refreshID == nil ? loadError : nil }
     var isPlaybackBusy: Bool { activePlaybackAction != nil }
     var isShuffling: Bool { activePlaybackAction == .shuffle }
-    var canShuffle: Bool { phase == .ready && !isPlaybackBusy }
+    var canShuffle: Bool { phase == .ready && !isRefreshingLibrary && !isPlaybackBusy }
 
     var canRetryPlayback: Bool {
         guard let playbackFailure, !isPlaybackBusy else { return false }
@@ -83,7 +90,7 @@ final class LibraryScreenModel {
     }
 
     func connect() async {
-        guard phase == .connect else { return }
+        guard phase == .connect, !Task.isCancelled else { return }
         isConnecting = true
         defer { isConnecting = false }
         if authorization.status == .notDetermined {
@@ -125,23 +132,40 @@ final class LibraryScreenModel {
     }
 
     private func loadLibrary() async {
+        hasCheckedAccess = true
+        guard coordinator.checkAuthorization() else {
+            clearProtectedPresentation()
+            return
+        }
+        guard !Task.isCancelled else { return }
         let request = UUID()
         refreshID = request
         defer {
             if refreshID == request { refreshID = nil }
         }
 
-        let errorMessage: String?
+        let result: Result<Void, Error>
         do {
             try await coordinator.launch()
-            errorMessage = nil
-        } catch is CancellationError {
-            return
+            result = .success(())
         } catch {
-            errorMessage = error.localizedDescription
+            result = .failure(error)
+        }
+        guard coordinator.checkAuthorization() else {
+            clearProtectedPresentation()
+            return
         }
         guard refreshID == request, !Task.isCancelled else { return }
-        loadError = errorMessage
-        hasCheckedAccess = true
+        switch result {
+        case .success: loadError = nil
+        case .failure(is CancellationError): break
+        case .failure(let error): loadError = error.localizedDescription
+        }
+    }
+
+    private func clearProtectedPresentation() {
+        refreshID = nil
+        loadError = nil
+        playbackFailure = nil
     }
 }

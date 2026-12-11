@@ -16,7 +16,7 @@ struct LibraryScreenModelTests {
         #expect(fixture.services.commands.isEmpty)
     }
 
-    @Test func connectLoadsSongsAndShufflePublishesPlayingState() async {
+    @Test func shufflePreservesLibraryAndPublishesSeparateOrder() async {
         let first = LibraryFixture.entry("first")
         let second = LibraryFixture.entry("second")
         let fixture = Fixture(status: .notDetermined, entries: [first, second])
@@ -33,7 +33,10 @@ struct LibraryScreenModelTests {
         await observation.value
 
         #expect(fixture.services.commands == [.submit([second, first], fixture.services.snapshot.generation)])
-        #expect(fixture.model.entries == [second, first])
+        #expect(fixture.model.entries == [first, second])
+        #expect(fixture.model.submittedPlayback == SubmittedPlayback(
+            sourceTitle: "Library", mode: .smartShuffle, entries: [second, first], startFailed: false
+        ))
         #expect(fixture.model.playback?.songID == second.songID)
         #expect(fixture.model.playback?.status == .playing)
     }
@@ -152,6 +155,94 @@ struct LibraryScreenModelTests {
         #expect(!fixture.model.canShuffle)
     }
 
+    @Test func refreshKeepsAuthorisedRowsVisible() async {
+        let entry = LibraryFixture.entry("first")
+        let fixture = Fixture(status: .authorized, entries: [entry])
+        await fixture.model.refreshAuthorization()
+        fixture.services.beforeLoadCompletes = {
+            #expect(fixture.model.phase == .ready)
+            #expect(fixture.model.entries == [entry])
+            #expect(fixture.model.isRefreshingLibrary)
+            #expect(!fixture.model.canShuffle)
+            await fixture.model.performPlayback(.shuffle)
+        }
+        fixture.services.loadError = .unavailable
+
+        await fixture.model.refreshAuthorization()
+
+        #expect(fixture.model.phase == .ready)
+        #expect(fixture.model.entries == [entry])
+        #expect(!fixture.model.isRefreshingLibrary)
+        #expect(fixture.model.refreshFailure == FeatureServices.Failure.unavailable.localizedDescription)
+        #expect(fixture.services.commands.isEmpty)
+        await fixture.model.performPlayback(.shuffle)
+        #expect(fixture.services.commands == [.submit([entry], fixture.services.snapshot.generation)])
+
+        fixture.services.loadError = nil
+        await fixture.model.refreshAuthorization()
+        #expect(fixture.model.refreshFailure == nil)
+    }
+
+    @Test func denialClearsRefreshFailureSubmissionAndPendingRetry() async {
+        let fixture = Fixture(status: .authorized, entries: [LibraryFixture.entry("first")])
+        await fixture.model.refreshAuthorization()
+        fixture.services.submissionError = LiveSystemMusicPlayer.PreparedQueuePlaybackError(cause: FeatureServices.Failure.unavailable)
+        await fixture.model.performPlayback(.shuffle)
+        fixture.services.loadError = .unavailable
+        await fixture.model.refreshAuthorization()
+        #expect(fixture.model.canRetryPlayback)
+        #expect(fixture.model.refreshFailure != nil)
+
+        fixture.services.status = .denied
+        await fixture.model.refreshAuthorization()
+        await fixture.model.retryPlayback()
+
+        #expect(fixture.model.phase == .denied)
+        #expect(fixture.model.entries.isEmpty)
+        #expect(fixture.model.submittedPlayback == nil)
+        #expect(fixture.model.refreshFailure == nil)
+        #expect(!fixture.model.canRetryPlayback)
+        #expect(fixture.services.commands.count == 1)
+    }
+
+    @Test func lateRefreshCannotRestoreRevokedData() async {
+        let entry = LibraryFixture.entry("first")
+        let fixture = Fixture(status: .authorized, entries: [entry])
+        await fixture.model.refreshAuthorization()
+        fixture.services.emit(PlaybackState(status: .playing, songID: "external", title: "External", artist: nil))
+        fixture.services.finishPlaybackUpdates()
+        await fixture.model.observePlayback()
+        fixture.services.submissionError = LiveSystemMusicPlayer.PreparedQueuePlaybackError(cause: FeatureServices.Failure.unavailable)
+        await fixture.model.performPlayback(.shuffle)
+
+        fixture.services.beforeLoadCompletes = {
+            fixture.services.status = .denied
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+        await Task { await fixture.model.refreshAuthorization() }.value
+
+        #expect(fixture.model.phase == .denied)
+        #expect(fixture.model.entries.isEmpty)
+        #expect(fixture.model.submittedPlayback == nil)
+        #expect(fixture.model.playbackFailure == nil)
+        #expect(fixture.model.playback?.songID == "external")
+        #expect(fixture.services.requests == 0)
+    }
+
+    @Test func aCancelledRefreshDoesNotPublishAnIncidentalError() async {
+        let fixture = Fixture(status: .authorized, entries: [LibraryFixture.entry("first")])
+        await fixture.model.refreshAuthorization()
+        fixture.services.beforeLoadCompletes = {
+            withUnsafeCurrentTask { $0?.cancel() }
+            fixture.services.loadError = .unavailable
+        }
+
+        await Task { await fixture.model.refreshAuthorization() }.value
+
+        #expect(fixture.model.phase == .ready)
+        #expect(fixture.model.refreshFailure == nil)
+    }
+
     @Test func preparedQueueErrorCanRetryPlayWithoutReshuffling() async {
         let entry = LibraryFixture.entry("first")
         let second = LibraryFixture.entry("second")
@@ -161,7 +252,9 @@ struct LibraryScreenModelTests {
 
         await fixture.model.performPlayback(.shuffle)
         #expect(fixture.model.playbackFailure?.retryAction == .play)
-        #expect(fixture.model.entries == [second, entry])
+        #expect(fixture.model.entries == [entry, second])
+        #expect(fixture.model.submittedPlayback?.entries == [second, entry])
+        #expect(fixture.model.submittedPlayback?.startFailed == true)
 
         await fixture.model.retryPlayback()
 

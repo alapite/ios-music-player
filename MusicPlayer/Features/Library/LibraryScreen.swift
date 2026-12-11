@@ -19,6 +19,21 @@ struct LibraryScreen: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
 
+                if model.isRefreshingLibrary {
+                    ProgressView("Refreshing library…")
+                        .controlSize(.small)
+                        .font(.footnote)
+                } else if let message = model.refreshFailure {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Couldn’t refresh the library")
+                            .font(.subheadline.weight(.semibold))
+                        Text(verbatim: message)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Button("Retry Library", action: refresh)
+                    }
+                }
+
                 if model.phase == .ready {
                     Section {
                         ForEach(model.entries) { entry in

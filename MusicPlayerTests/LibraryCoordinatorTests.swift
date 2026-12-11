@@ -51,6 +51,26 @@ struct LibraryCoordinatorTests {
         #expect(fixture.player.commands.isEmpty)
     }
 
+    @Test func rejectionAndUnchangedRefreshKeepThePreviousSubmission() async throws {
+        let entry = LibraryFixture.entry("first")
+        let fixture = Fixture(status: .authorized, snapshot: LibraryFixture.snapshot([entry]))
+        try await fixture.coordinator.launch()
+        try await fixture.coordinator.shuffleLibrary()
+        let submitted = try #require(fixture.coordinator.submittedPlayback)
+
+        fixture.player.beforeCompletingSubmission = { throw LiveSystemMusicPlayer.Rejection.emptyQueue }
+        await #expect(throws: LiveSystemMusicPlayer.Rejection.emptyQueue) {
+            try await fixture.coordinator.shuffleLibrary()
+        }
+        fixture.library.snapshot = LibraryFixture.snapshot([entry])
+        try await fixture.coordinator.launch()
+        #expect(fixture.coordinator.submittedPlayback == submitted)
+
+        fixture.library.snapshot = LibraryFixture.snapshot([LibraryFixture.entry("replacement")])
+        try await fixture.coordinator.launch()
+        #expect(fixture.coordinator.submittedPlayback == nil)
+    }
+
     @Test func shuffleAfterAccessLossInvalidatesTheLibraryWithoutTouchingPlayback() async throws {
         let snapshot = LibraryFixture.snapshot([LibraryFixture.entry("first")])
         let fixture = Fixture(status: .authorized, snapshot: snapshot)
@@ -142,7 +162,7 @@ private final class AuthorizationFake: LibraryAuthorizing {
 
 @MainActor
 private final class LibraryFake: LibraryLoading {
-    let snapshot: LibrarySnapshot
+    var snapshot: LibrarySnapshot
     var beforeReturningSnapshot: (() async throws -> Void)?
     private(set) var loadCount = 0
     private(set) var invalidationCount = 0

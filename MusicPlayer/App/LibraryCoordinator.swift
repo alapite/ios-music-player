@@ -6,7 +6,7 @@ import Observation
 final class LibraryCoordinator {
     private(set) var authorizationStatus: LibraryAuthorizationStatus = .notDetermined
     private(set) var snapshot: LibrarySnapshot?
-    private(set) var submittedOrder: [LibraryEntry]?
+    private(set) var submittedPlayback: SubmittedPlayback?
     private(set) var isSubmittingQueue = false
 
     var isLoadingLibrary: Bool { loadID != nil }
@@ -16,6 +16,7 @@ final class LibraryCoordinator {
     private let library: any LibraryLoading
     private let orderEntries: ([LibraryEntry]) -> [LibraryEntry]
     private var loadID: UUID?
+    private var contentsID = UUID()
 
     init(
         authorization: any LibraryAuthorizing,
@@ -40,17 +41,17 @@ final class LibraryCoordinator {
             }
         }
 
-        let loaded: LibrarySnapshot
+        let result: Result<LibrarySnapshot, Error>
         do {
-            loaded = try await library.load()
+            result = .success(try await library.load())
         } catch {
-            guard loadID == request, checkAuthorization() else { return }
-            throw error
+            result = .failure(error)
         }
-        guard loadID == request, checkAuthorization() else { return }
+        guard checkAuthorization(), loadID == request else { return }
         try Task.checkCancellation()
+        let loaded = try result.get()
         if loaded.entries != snapshot?.entries {
-            submittedOrder = nil
+            clearSubmission()
         }
         snapshot = loaded
     }
@@ -62,27 +63,40 @@ final class LibraryCoordinator {
         isSubmittingQueue = true
         defer { isSubmittingQueue = false }
         let order = orderEntries(snapshot.entries)
+        let source = contentsID
         do {
             try await player.submitQueue(order, generation: snapshot.generation)
         } catch let error as LiveSystemMusicPlayer.PreparedQueuePlaybackError {
-            recordSubmittedOrder(order, for: snapshot)
+            recordSubmission(order, source: source, startFailed: true)
             throw error
         }
-        recordSubmittedOrder(order, for: snapshot)
+        recordSubmission(order, source: source, startFailed: false)
     }
 
-    private func recordSubmittedOrder(_ order: [LibraryEntry], for source: LibrarySnapshot) {
-        guard snapshot?.generation == source.generation else { return }
-        submittedOrder = order
+    private func recordSubmission(_ order: [LibraryEntry], source: UUID, startFailed: Bool) {
+        guard checkAuthorization(), contentsID == source else { return }
+        submittedPlayback = SubmittedPlayback(
+            sourceTitle: "Library", mode: .smartShuffle, entries: order, startFailed: startFailed
+        )
     }
 
-    private func checkAuthorization() -> Bool {
-        authorizationStatus = authorization.status
-        guard authorizationStatus == .authorized else {
-            library.invalidate()
+    private func clearSubmission() {
+        contentsID = UUID()
+        submittedPlayback = nil
+    }
+
+    @discardableResult
+    func checkAuthorization() -> Bool {
+        let status = authorization.status
+        let statusChanged = authorizationStatus != status
+        authorizationStatus = status
+        guard status == .authorized else {
+            if statusChanged || snapshot != nil || loadID != nil {
+                library.invalidate()
+                clearSubmission()
+            }
             loadID = nil
             snapshot = nil
-            submittedOrder = nil
             return false
         }
         return true
