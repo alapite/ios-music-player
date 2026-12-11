@@ -69,7 +69,7 @@ struct LiveSystemMusicPlayerTests {
         do {
             try await fixture.adapter.submitQueue([LibraryFixture.entry("first")], generation: generation)
             Issue.record("A failed playback start must be reported.")
-        } catch let error as LiveSystemMusicPlayer.PreparedQueuePlaybackError {
+        } catch let error as PreparedQueuePlaybackError {
             #expect(error.cause as? RecordingPlaybackDriver.Failure == .unavailable)
         }
         #expect(fixture.driver.commands == [.disableShuffle, .replace([song]), .play])
@@ -209,7 +209,7 @@ struct LiveSystemMusicPlayerTests {
         fixture.adapter.queueSubmissionTrace = trace
         fixture.driver.playError = .unavailable
 
-        await #expect(throws: LiveSystemMusicPlayer.PreparedQueuePlaybackError.self) {
+        await #expect(throws: PreparedQueuePlaybackError.self) {
             try await fixture.adapter.submitQueue([
                 LibraryFixture.entry("second-copy", songID: "second", title: "Displayed title"),
                 LibraryFixture.entry("first"),

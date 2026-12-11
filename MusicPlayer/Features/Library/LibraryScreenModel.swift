@@ -24,7 +24,7 @@ final class LibraryScreenModel {
 
     struct PlaybackFailure: Equatable {
         let message: String
-        let retryAction: PlaybackAction
+        let retryStartsPlayback: Bool
     }
 
     private let authorization: any LibraryAuthorizing
@@ -36,7 +36,7 @@ final class LibraryScreenModel {
     private var loadError: String?
     private var activePlaybackAction: PlaybackAction?
     private(set) var playback: PlaybackState?
-    private(set) var playbackFailure: PlaybackFailure?
+    private var transportFailure: (message: String, action: PlaybackAction)?
 
     var phase: Phase {
         if isConnecting { return .connecting }
@@ -56,6 +56,7 @@ final class LibraryScreenModel {
     }
 
     var entries: [LibraryEntry] { coordinator.snapshot?.entries ?? [] }
+    var libraryGeneration: LibraryGeneration? { coordinator.snapshot?.generation }
     var submittedPlayback: SubmittedPlayback? { coordinator.submittedPlayback }
     var isRefreshingLibrary: Bool { coordinator.snapshot != nil && refreshID != nil }
     var refreshFailure: String? { coordinator.snapshot != nil && refreshID == nil ? loadError : nil }
@@ -63,9 +64,15 @@ final class LibraryScreenModel {
     var isShuffling: Bool { activePlaybackAction == .shuffle }
     var canShuffle: Bool { phase == .ready && !isRefreshingLibrary && !isPlaybackBusy }
 
+    var playbackFailure: PlaybackFailure? {
+        if let failure = coordinator.submissionFailure {
+            return PlaybackFailure(message: failure.message, retryStartsPlayback: failure.startOnly)
+        }
+        return transportFailure.map { PlaybackFailure(message: $0.message, retryStartsPlayback: $0.action == .play) }
+    }
+
     var canRetryPlayback: Bool {
-        guard let playbackFailure, !isPlaybackBusy else { return false }
-        return playbackFailure.retryAction != .shuffle || canShuffle
+        !isPlaybackBusy && (transportFailure != nil || (!isRefreshingLibrary && coordinator.submissionFailure != nil))
     }
 
     init(
@@ -102,42 +109,76 @@ final class LibraryScreenModel {
     func observePlayback() async {
         for await state in player.playbackStates() {
             playback = state
+            coordinator.observeCurrentSong(state.songID)
         }
     }
 
     func performPlayback(_ action: PlaybackAction) async {
-        guard !isPlaybackBusy, action != .shuffle || canShuffle else { return }
-        activePlaybackAction = action
-        playbackFailure = nil
-        defer { activePlaybackAction = nil }
-
-        do {
+        guard !isPlaybackBusy else { return }
+        let hasAccess = checkLibraryAccess()
+        if action == .shuffle {
+            guard hasAccess, canShuffle else { return }
+        }
+        coordinator.clearSubmissionRetry()
+        await perform(action, isTransport: action != .shuffle) {
             switch action {
             case .shuffle: try await coordinator.shuffleLibrary()
             case .play: try await player.play()
             case .pause: player.pause()
             case .skip: try await player.skipToNextEntry()
             }
-        } catch is CancellationError {
-            return
+        }
+    }
+
+    func submit(
+        _ selection: PlaybackSelection,
+        rows: [LibraryEntry],
+        sourceTitle: String,
+        generation: LibraryGeneration,
+        isCurrent: @escaping () -> Bool = { true }
+    ) async {
+        guard checkLibraryAccess(), !isRefreshingLibrary else { return }
+        await perform(selection == .smartShuffle ? .shuffle : .play) {
+            try await coordinator.submit(
+                selection, rows: rows, sourceTitle: sourceTitle, generation: generation, isCurrent: isCurrent
+            )
+        }
+    }
+
+    private func perform(
+        _ action: PlaybackAction,
+        isTransport: Bool = false,
+        command: () async throws -> Void
+    ) async {
+        guard !isPlaybackBusy else { return }
+        activePlaybackAction = action
+        transportFailure = nil
+        let wasAuthorized = coordinator.authorizationStatus == .authorized
+        defer {
+            if wasAuthorized { _ = checkLibraryAccess() }
+            activePlaybackAction = nil
+        }
+
+        do {
+            try await command()
         } catch {
-            let retryAction: PlaybackAction = error is LiveSystemMusicPlayer.PreparedQueuePlaybackError ? .play : action
-            playbackFailure = PlaybackFailure(message: error.localizedDescription, retryAction: retryAction)
+            if isTransport, !Task.isCancelled, !(error is CancellationError) {
+                transportFailure = (error.localizedDescription, action)
+            }
         }
     }
 
     func retryPlayback() async {
-        guard let playbackFailure else { return }
-        await performPlayback(playbackFailure.retryAction)
+        guard canRetryPlayback else { return }
+        if let transportFailure {
+            await performPlayback(transportFailure.action)
+        } else if checkLibraryAccess() {
+            await perform(.play) { try await coordinator.retrySubmission() }
+        }
     }
 
     private func loadLibrary() async {
-        hasCheckedAccess = true
-        guard coordinator.checkAuthorization() else {
-            clearProtectedPresentation()
-            return
-        }
-        guard !Task.isCancelled else { return }
+        guard checkLibraryAccess(), !Task.isCancelled else { return }
         let request = UUID()
         refreshID = request
         defer {
@@ -151,10 +192,7 @@ final class LibraryScreenModel {
         } catch {
             result = .failure(error)
         }
-        guard coordinator.checkAuthorization() else {
-            clearProtectedPresentation()
-            return
-        }
+        guard checkLibraryAccess() else { return }
         guard refreshID == request, !Task.isCancelled else { return }
         switch result {
         case .success: loadError = nil
@@ -163,9 +201,12 @@ final class LibraryScreenModel {
         }
     }
 
-    private func clearProtectedPresentation() {
+    private func checkLibraryAccess() -> Bool {
+        hasCheckedAccess = true
+        guard !coordinator.checkAuthorization() else { return true }
         refreshID = nil
         loadError = nil
-        playbackFailure = nil
+        transportFailure = nil
+        return false
     }
 }

@@ -39,7 +39,7 @@ struct NowPlayingBar: View {
                                     .foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            Button(failure.retryAction == .play ? "Retry Playback" : "Retry", action: retry)
+                            Button(failure.retryStartsPlayback ? "Retry Playback" : "Retry", action: retry)
                                 .buttonStyle(.bordered)
                                 .disabled(!canRetry)
                         }

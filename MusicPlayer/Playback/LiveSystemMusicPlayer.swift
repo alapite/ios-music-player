@@ -10,12 +10,6 @@ final class LiveSystemMusicPlayer: MusicPlaying {
         case submissionInProgress
     }
 
-    struct PreparedQueuePlaybackError: LocalizedError {
-        let cause: any Error
-
-        var errorDescription: String? { cause.localizedDescription }
-    }
-
     private let store: LiveSongStore
     private let driver: any SystemPlaybackDriving
     private var submitting = false

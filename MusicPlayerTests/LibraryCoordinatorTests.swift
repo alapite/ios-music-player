@@ -113,6 +113,36 @@ struct LibraryCoordinatorTests {
 
         #expect(fixture.player.commands == [.submit([entry], snapshot.generation)])
     }
+
+    @Test func scopedPlaybackRejectsStaleMissingAndUnauthorizedSelections() async throws {
+        let first = LibraryFixture.entry("first")
+        let second = LibraryFixture.entry("second")
+        let snapshot = LibraryFixture.snapshot([first, second])
+        let fixture = Fixture(status: .authorized, snapshot: snapshot, order: { _ in
+            Issue.record("These requests should not invoke the shuffle algorithm.")
+            return []
+        })
+        try await fixture.coordinator.launch()
+
+        try await fixture.coordinator.submit(.smartShuffle, rows: [second], sourceTitle: "Evening",
+                                             generation: LibraryGeneration())
+        try await fixture.coordinator.submit(.smartShuffle, rows: [second], sourceTitle: "Evening",
+                                             generation: snapshot.generation, isCurrent: { false })
+        try await fixture.coordinator.submit(.from("missing"), rows: [second], sourceTitle: "Evening",
+                                             generation: snapshot.generation)
+        #expect(fixture.player.commands.isEmpty)
+
+        try await fixture.coordinator.submit(.play, rows: [second, first], sourceTitle: "Evening",
+                                             generation: snapshot.generation)
+        #expect(fixture.coordinator.submittedPlayback == SubmittedPlayback(
+            sourceTitle: "Evening", mode: .play, entries: [second, first], startFailed: false
+        ))
+        fixture.authorization.currentStatus = .denied
+        try await fixture.coordinator.submit(.play, rows: [first], sourceTitle: "Evening",
+                                             generation: snapshot.generation)
+        #expect(fixture.player.commands == [.submit([second, first], snapshot.generation)])
+        #expect(fixture.coordinator.submittedPlayback == nil)
+    }
 }
 
 @MainActor
