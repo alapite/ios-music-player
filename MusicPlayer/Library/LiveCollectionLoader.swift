@@ -167,7 +167,7 @@ final class LiveCollectionLoader: CollectionLoading {
         }
     }
 
-    func invalidate() {
+    func invalidateCollections() {
         generation = nil
         items.removeAll()
         cachedSummaries.removeAll()
@@ -209,14 +209,14 @@ final class LiveCollectionLoader: CollectionLoading {
     private func begin(_ generation: LibraryGeneration) throws {
         try validate(generation)
         if self.generation != generation {
-            invalidate()
+            invalidateCollections()
             self.generation = generation
         }
     }
 
     private func validate(_ generation: LibraryGeneration, current: Bool = true) throws {
         guard authorization.status == .authorized else {
-            invalidate()
+            invalidateCollections()
             store.invalidate()
             throw LoadError.accessLost
         }

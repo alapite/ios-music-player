@@ -65,5 +65,5 @@ private final class CollectionStub: CollectionLoading {
         return .init(summary: .init(id: id, name: id.rawID, subtitle: nil), rows: [])
     }
 
-    func invalidate() { invalidations += 1 }
+    func invalidateCollections() { invalidations += 1 }
 }

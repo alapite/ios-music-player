@@ -11,8 +11,11 @@ struct MusicPlayerServices {
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> Self {
         #if DEBUG
         if arguments.contains("-demoLibrary") {
-            let demo = DemoMusicServices(startPlaying: arguments.contains("-demoPlaying"))
-            return Self(authorization: demo, library: demo, collections: nil, player: demo, orderEntries: orderWithSystemRandomness)
+            let demo = DemoMusicServices(arguments: arguments)
+            return Self(
+                authorization: demo, library: demo, collections: demo, player: demo,
+                orderEntries: arguments.contains("-demoReverseOrder") ? { Array($0.reversed()) } : orderWithSystemRandomness
+            )
         }
         #endif
 

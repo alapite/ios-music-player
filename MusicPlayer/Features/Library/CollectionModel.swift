@@ -43,7 +43,7 @@ final class CollectionModel {
         guard self.generation != generation else { return }
         initialLoad?.cancel()
         initialLoad = nil
-        loader.invalidate()
+        loader.invalidateCollections()
         self.generation = generation
         summaries = [:]
         details = [:]

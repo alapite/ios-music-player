@@ -8,6 +8,7 @@ struct MusicPlayerServicesTests {
 
         #expect(services.authorization is LiveMusicAuthorization)
         #expect(services.library is LiveLibraryLoader)
+        #expect(services.collections is LiveCollectionLoader)
         #expect(services.player is LiveSystemMusicPlayer)
     }
 
@@ -48,6 +49,26 @@ struct MusicPlayerServicesTests {
         let state = await states.next()
         #expect(state?.status == .playing)
         #expect(state?.title != nil)
+    }
+
+    @Test func demoDoesNotTouchLiveServices() async throws {
+        let services = MusicPlayerServices.make(arguments: ["-demoLibrary", "-demoReverseOrder", "-traceShuffleQueue"])
+        let demo = try #require(services.authorization as? DemoMusicServices)
+        #expect(services.library as? DemoMusicServices === demo)
+        #expect(services.collections as? DemoMusicServices === demo)
+        #expect(services.player as? DemoMusicServices === demo)
+        let snapshot = try await services.library.load()
+        #expect(services.orderEntries(snapshot.entries) == Array(snapshot.entries.reversed()))
+
+        let detail = try await demo.detail(id: .init(kind: .playlist, rawID: "evening-drive"), generation: snapshot.generation)
+        var updates = demo.playbackStates().makeAsyncIterator()
+        #expect(await updates.next()?.status == .stopped)
+        try await services.player.submitQueue(detail.playableEntries, generation: snapshot.generation)
+        for expected in ["night-drive", "coast-road", "night-drive", "playlist-only"] {
+            #expect(await updates.next()?.songID == expected)
+            try await services.player.skipToNextEntry()
+        }
+        #expect(await updates.next()?.status == .stopped)
     }
     #endif
 }
