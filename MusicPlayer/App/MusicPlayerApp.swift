@@ -6,7 +6,7 @@ struct MusicPlayerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            LibraryScreen(model: model)
+            PlayerRoot(model: model)
         }
     }
 }

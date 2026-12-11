@@ -31,7 +31,20 @@ final class LibraryScreenModel {
     private let coordinator: LibraryCoordinator
     private let player: any MusicPlaying
     let songSearch = LibrarySearchModel()
+    let globalSearch = LibrarySearchModel(scope: .global)
     let collections: CollectionModel?
+    var songQuery = "" {
+        didSet {
+            if songQuery != oldValue { songAnchor = nil }
+        }
+    }
+    var globalQuery = ""
+    var songAnchor: Double?
+    var songSort: LibraryQuery.SongSort = .title {
+        didSet {
+            if songSort != oldValue { songAnchor = nil }
+        }
+    }
     private var hasCheckedAccess = false
     private var isConnecting = false
     private var refreshID: UUID?
@@ -59,6 +72,8 @@ final class LibraryScreenModel {
 
     var entries: [LibraryEntry] { coordinator.snapshot?.entries ?? [] }
     var libraryGeneration: LibraryGeneration? { coordinator.snapshot?.generation }
+    var canBrowse: Bool { libraryGeneration != nil }
+    var canSubmitSelection: Bool { canBrowse && !isRefreshingLibrary && !isPlaybackBusy }
     var submittedPlayback: SubmittedPlayback? { coordinator.submittedPlayback }
     var isRefreshingLibrary: Bool { coordinator.snapshot != nil && refreshID != nil }
     var refreshFailure: String? { coordinator.snapshot != nil && refreshID == nil ? loadError : nil }
@@ -116,6 +131,12 @@ final class LibraryScreenModel {
             playback = state
             coordinator.observeCurrentSong(state.songID)
         }
+    }
+
+    func searchLibrary(_ text: String, summaries: [CollectionSummary]) async {
+        guard checkLibraryAccess() else { return }
+        globalSearch.updateSnapshot(coordinator.snapshot, collections: summaries)
+        await globalSearch.search(text)
     }
 
     func performPlayback(_ action: PlaybackAction) async {
@@ -212,9 +233,13 @@ final class LibraryScreenModel {
         songSearch.updateSnapshot(coordinator.snapshot)
         collections?.updateGeneration(coordinator.snapshot?.generation)
         guard !authorized else { return true }
+        globalSearch.updateSnapshot(nil)
         refreshID = nil
         loadError = nil
         transportFailure = nil
+        songQuery = ""
+        globalQuery = ""
+        songAnchor = nil
         return false
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 struct LibrarySleeve: View {
     let canShuffle: Bool
     let isShuffling: Bool
+    let playableCount: Int?
     let shuffle: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -19,9 +20,15 @@ struct LibrarySleeve: View {
             Text("In rotation.")
                 .font(.system(.largeTitle, design: .serif, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
-            Text("Your music, in a new order.")
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.82))
+            Group {
+                if let playableCount {
+                    Text("^[\(playableCount) playable song](inflect: true)")
+                } else {
+                    Text("Your music, in a new order.")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.white.opacity(0.82))
 
             Button(action: shuffle) {
                 if isShuffling {
@@ -31,12 +38,12 @@ struct LibrarySleeve: View {
                         Text("Starting playback…")
                     }
                 } else if dynamicTypeSize.isAccessibilitySize {
-                    Text("Shuffle Library")
+                    Text("Smart Shuffle")
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                 } else {
-                    Label("Shuffle Library", systemImage: "shuffle")
+                    Label("Smart Shuffle", systemImage: "shuffle")
                 }
             }
             .font(.headline)

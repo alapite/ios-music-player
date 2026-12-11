@@ -13,6 +13,7 @@ final class LibrarySearchModel {
     private var snapshot: LibrarySnapshot?
     private var collections: [CollectionSummary] = []
     private var requestedText: String?
+    private var publishedQuery: (text: String, sort: LibraryQuery.SongSort)?
     @ObservationIgnored private var indexTask: Task<LibraryQuery, Never>?
     @ObservationIgnored private var searchTask: Task<LibraryQuery.Results?, Error>?
     private var requestID: UUID?
@@ -36,6 +37,7 @@ final class LibrarySearchModel {
         indexTask = nil
         requestID = nil
         requestedText = nil
+        publishedQuery = nil
         result = nil
         self.snapshot = snapshot
         self.collections = summaries
@@ -43,10 +45,12 @@ final class LibrarySearchModel {
 
     func search(_ text: String, sort: LibraryQuery.SongSort = .title) async {
         guard let snapshot, !Task.isCancelled else { return }
+        if publishedQuery?.text == text, publishedQuery?.sort == sort { return }
         searchTask?.cancel()
         let debounce = requestedText != text
         requestedText = text
         result = nil
+        publishedQuery = nil
         let id = UUID()
         requestID = id
         let task = Task { [weak self, delay, scope] in
@@ -72,6 +76,7 @@ final class LibrarySearchModel {
         guard !Task.isCancelled, requestID == id, self.snapshot?.generation == snapshot.generation,
               case .success(let matches) = outcome else { return }
         result = matches
+        publishedQuery = (text, sort)
     }
 
     private func index(for snapshot: LibrarySnapshot) -> Task<LibraryQuery, Never> {

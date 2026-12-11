@@ -6,7 +6,7 @@ struct LibraryQuery: Sendable {
         case global
     }
 
-    enum SongSort: Equatable, Sendable {
+    enum SongSort: Hashable, Sendable {
         case title
         case artist
         case album

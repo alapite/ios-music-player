@@ -4,6 +4,21 @@ import Testing
 
 @MainActor
 struct LibraryScreenModelTests {
+    @Test func accessLossClearsBrowsingState() async {
+        let fixture = Fixture(status: .authorized, entries: [LibraryFixture.entry("first")])
+        await fixture.model.refreshAuthorization()
+        fixture.model.songQuery = "Day"
+        fixture.model.globalQuery = "Night"
+        fixture.model.songAnchor = 180
+        fixture.services.status = .denied
+
+        await fixture.model.refreshAuthorization()
+
+        #expect(fixture.model.songQuery.isEmpty)
+        #expect(fixture.model.globalQuery.isEmpty)
+        #expect(fixture.model.songAnchor == nil)
+    }
+
     @Test func undeterminedLaunchOffersConnectWithoutPromptingOrPlaying() async {
         let fixture = Fixture(status: .notDetermined)
         #expect(fixture.model.phase == .loading)
