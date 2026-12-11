@@ -6,9 +6,12 @@ enum MusicKitFixture {
         _ id: String,
         title: String? = nil,
         artist: String = "Fixture Artist",
-        playable: Bool = false
+        playable: Bool = false,
+        metadata: [String: Any] = [:]
     ) throws -> Song {
-        var attributes: [String: Any] = ["name": title ?? id, "artistName": artist]
+        var attributes = metadata
+        attributes["name"] = title ?? id
+        attributes["artistName"] = artist
         if playable {
             attributes["playParams"] = ["id": id, "kind": "song", "isLibrary": true]
         }

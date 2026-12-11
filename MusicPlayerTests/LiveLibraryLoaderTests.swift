@@ -1,9 +1,46 @@
+import Foundation
 import MusicKit
 import Testing
 @testable import MusicPlayer
 
 @MainActor
 struct LiveLibraryLoaderTests {
+    @Test func missingMetadataDoesNotDropPlayableSong() async throws {
+        let bare = try MusicKitFixture.song("bare", playable: true)
+        let detailed = try MusicKitFixture.song("detailed", playable: true, metadata: [
+            "albumName": "Northbound",
+            "discNumber": 2,
+            "trackNumber": 3,
+            "durationInMillis": 123_000,
+            "artwork": ["url": "https://example.com/{w}x{h}.jpg", "width": 1200, "height": 1200],
+            "url": "https://music.apple.com/us/song/example/123",
+        ])
+        let fixture = Fixture(pages: [[bare, detailed]])
+
+        let snapshot = try await fixture.loader.load()
+
+        #expect(snapshot.entries.map(\.songID) == ["bare", "detailed"])
+        let first = try #require(snapshot.entries.first)
+        #expect(first.id == first.occurrenceID)
+        #expect(first.albumTitle == nil)
+        #expect(first.discNumber == nil)
+        #expect(first.trackNumber == nil)
+        #expect(first.duration == nil)
+        #expect(first.addedDate == nil)
+        #expect(first.thumbnailURL == nil)
+        #expect(first.artworkURL == nil)
+        #expect(first.shareURL == nil)
+        let second = try #require(snapshot.entries.last)
+        #expect(second.albumTitle == "Northbound")
+        #expect(second.discNumber == 2)
+        #expect(second.trackNumber == 3)
+        #expect(second.duration == 123)
+        #expect(second.addedDate == detailed.libraryAddedDate)
+        #expect(second.thumbnailURL?.absoluteString == "https://example.com/160x160.jpg")
+        #expect(second.artworkURL?.absoluteString == "https://example.com/900x900.jpg")
+        #expect(second.shareURL?.absoluteString == "https://music.apple.com/us/song/example/123")
+    }
+
     @Test func loadsTwoPagesAndKeepsSameTitleSongsWithDistinctIDs() async throws {
         let first = try MusicKitFixture.song("first", title: "Shared Title", artist: "Example Artist", playable: true)
         let second = try MusicKitFixture.song("second", title: "Shared Title", artist: "", playable: true)

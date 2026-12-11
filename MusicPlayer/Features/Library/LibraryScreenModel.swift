@@ -30,6 +30,7 @@ final class LibraryScreenModel {
     private let authorization: any LibraryAuthorizing
     private let coordinator: LibraryCoordinator
     private let player: any MusicPlaying
+    let songSearch = LibrarySearchModel()
     private var hasCheckedAccess = false
     private var isConnecting = false
     private var refreshID: UUID?
@@ -203,7 +204,9 @@ final class LibraryScreenModel {
 
     private func checkLibraryAccess() -> Bool {
         hasCheckedAccess = true
-        guard !coordinator.checkAuthorization() else { return true }
+        let authorized = coordinator.checkAuthorization()
+        songSearch.updateSnapshot(coordinator.snapshot)
+        guard !authorized else { return true }
         refreshID = nil
         loadError = nil
         transportFailure = nil

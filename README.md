@@ -72,7 +72,7 @@ xcodebuild -project MusicPlayer.xcodeproj -target MusicPlayer \
 
 Verify live music authorization and system playback on a physical iPhone with demo mode off. If startup fails after the shuffle queue was assigned, **Retry Playback** attempts to start that same queue. [Apple’s MusicKit setup instructions](https://developer.apple.com/help/account/services/musickit/)
 
-### Capture the submitted play order
+### Capture the submitted shuffle order
 
 For device acceptance, add `-traceShuffleQueue` to the Debug scheme’s **Run → Arguments** and leave `-demoLibrary` off. The app saves the latest assigned queue, from either ordinary play or Smart Shuffle, to `Library/Caches/MusicPlayerShuffleTrace.json` in its local sandbox. The file contains the submission time, count, and ordered song IDs and titles. It is written when the playback attempt returns, even if playback fails; a rejected queue or a **Retry Playback** that only starts the assigned queue leaves the previous file intact.
 
