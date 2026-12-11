@@ -17,22 +17,18 @@ struct SongsScreen: View {
 
     var body: some View {
         let request = Request(text: model.songQuery, generation: model.libraryGeneration, sort: model.songSort)
-        let rows = model.songSearch.results
+        let result = model.songSearch.result(matching: request.text, sort: request.sort)
+        let rows = result?.songs ?? []
+        let playingSong = model.uniquelyPlayingSong(in: rows)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(rows) { entry in
                     VStack(spacing: 0) {
-                        Button {
+                        ActionableSongRow(model: model, entry: entry, isCurrent: entry.songID == playingSong,
+                                          canPlay: model.canSubmitSelection) {
                             guard let generation = request.generation else { return }
                             Task { await model.submit(.from(entry.id), rows: rows, sourceTitle: "Songs", generation: generation) }
-                        } label: {
-                            LibrarySongRow(entry: entry)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(!model.canSubmitSelection)
-                        .accessibilityIdentifier("song.\(entry.id)")
                         Divider()
                     }
                 }
@@ -50,7 +46,7 @@ struct SongsScreen: View {
         .onChange(of: request.text) { position.scrollTo(edge: .top) }
         .onChange(of: request.sort) { position.scrollTo(edge: .top) }
         .overlay {
-            if let result = model.songSearch.result, result.songs.isEmpty {
+            if let result, result.songs.isEmpty {
                 if request.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     ContentUnavailableView("No Playable Songs", systemImage: "music.note")
                 } else {

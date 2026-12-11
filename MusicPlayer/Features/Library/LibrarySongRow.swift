@@ -2,26 +2,50 @@ import SwiftUI
 
 struct LibrarySongRow: View {
     let entry: LibraryEntry
+    var showsAlbum = true
+    var trackNumber: Int? = nil
+    var isCurrent = false
 
-    @ScaledMetric(relativeTo: .body) private var artworkSize = 38
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var duration: String? {
+        guard let seconds = entry.duration, seconds.isFinite, seconds > 0 else { return nil }
+        return Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+    }
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "music.note")
-                .font(.body.weight(.medium))
-                .foregroundStyle(.secondary)
-                .frame(width: artworkSize, height: artworkSize)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
-                .accessibilityHidden(true)
+            if let trackNumber {
+                Text("\(trackNumber)")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Track \(trackNumber)")
+            }
+            ArtworkTile(url: entry.thumbnailURL)
+                .frame(width: 42, height: 42)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.title)
                     .font(.body.weight(.medium))
-                if let artist = entry.artist, !artist.isEmpty {
-                    Text(artist)
+                let metadata = [entry.artist, showsAlbum ? entry.albumTitle : nil]
+                    .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                if !metadata.isEmpty {
+                    Text(metadata)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                if isCurrent {
+                    Label("Now Playing", systemImage: "waveform")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if dynamicTypeSize.isAccessibilitySize, let duration {
+                    Text(duration).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            if !dynamicTypeSize.isAccessibilitySize, let duration {
+                Spacer(minLength: 4)
+                Text(duration).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)

@@ -28,6 +28,9 @@ struct QueueScreen: View {
                         if submission.startFailed {
                             Label("Queue assigned. Playback didn’t start.", systemImage: "exclamationmark.circle")
                         }
+                        Text("This is the order sent to Music. Changes made later aren’t shown.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                     ForEach(submission.entries.enumerated(), id: \.element.id) { offset, entry in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -45,8 +48,6 @@ struct QueueScreen: View {
                     Text(submission.mode == .smartShuffle ? "Last shuffle" : "Last play order")
                         .accessibilityIdentifier("queue.submission")
                         .textCase(nil)
-                } footer: {
-                    Text("This is the order sent to Music. Changes made later aren’t shown.")
                 }
             } else {
                 Section {

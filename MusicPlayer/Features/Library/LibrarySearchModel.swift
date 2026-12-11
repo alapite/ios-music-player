@@ -28,6 +28,11 @@ final class LibrarySearchModel {
         self.delay = delay
     }
 
+    func result(matching text: String, sort: LibraryQuery.SongSort = .title) -> LibraryQuery.Results? {
+        guard publishedQuery?.text == text, publishedQuery?.sort == sort else { return nil }
+        return result
+    }
+
     func updateSnapshot(_ snapshot: LibrarySnapshot?, collections: [CollectionSummary] = []) {
         let summaries = snapshot == nil ? [] : collections
         guard self.snapshot?.generation != snapshot?.generation || self.collections != summaries else { return }

@@ -33,6 +33,41 @@ struct LiveCollectionLoaderTests {
         #expect(albumOffsets == [0, 2])
     }
 
+    @Test func concurrentSummaryReadsShareTheSamePageRequest() async throws {
+        let album = try collectionItem(Album.self, id: "one", type: "albums", name: "North")
+        let store = LiveSongStore()
+        let generation = store.publish([])
+        let arrivals = AsyncStream.makeStream(of: Void.self)
+        var arrivalsIterator = arrivals.stream.makeAsyncIterator()
+        var firstPage: CheckedContinuation<Void, Never>?
+        var offsets: [Int] = []
+        let loader = LiveCollectionLoader(authorization: CollectionAccess(), store: store, fetchPage: { _, offset, _ in
+            offsets.append(offset)
+            guard offset == 0 else { return [] }
+            if offsets.count == 1 {
+                await withCheckedContinuation { continuation in
+                    firstPage = continuation
+                    arrivals.continuation.yield()
+                }
+            }
+            return [.album(album)]
+        })
+
+        let first = Task { try await loader.summaries(kind: .album, generation: generation) }
+        _ = await arrivalsIterator.next()
+        let second = Task {
+            arrivals.continuation.yield()
+            return try await loader.summaries(kind: .album, generation: generation)
+        }
+        _ = await arrivalsIterator.next()
+        firstPage?.resume()
+
+        let firstResult = try await first.value
+        let secondResult = try await second.value
+        #expect(firstResult == secondResult)
+        #expect(offsets == [0, 1])
+    }
+
     @Test func playlistKeepsDuplicatesAndUnavailablePositions() async throws {
         let playlist = try collectionItem(Playlist.self, id: "evening", type: "playlists", name: "Evening")
         let song = try MusicKitFixture.song("one", playable: true)

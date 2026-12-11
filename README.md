@@ -8,7 +8,7 @@ The deployment target is iOS 26.0. The project was set up with Xcode 27.2 and us
 
 1. Open `MusicPlayer.xcodeproj` in Xcode.
 2. Select the shared `MusicPlayer` scheme and an iPhone simulator running iOS 26 or later.
-3. Press Command-R to build and run, or Command-U to run the Swift Testing suite.
+3. Press Command-R to build and run, or Command-U to run the Swift Testing and XCTest UI suites.
 
 From the repository root, build and test on an installed iPhone 17 Pro simulator running iOS 26.4. Substitute the name and OS of an installed iPhone simulator if needed.
 
@@ -50,7 +50,15 @@ Add `-demoLibrary` under the Debug scheme’s **Run → Arguments**, or launch t
 xcrun simctl launch 'iPhone 17 Pro' com.example.MusicPlayer -demoLibrary
 ```
 
-The demo uses an in-memory library and simulates playback without music access. Tap **Shuffle Library** to exercise the flow, or add `-demoPlaying` alongside `-demoLibrary` to start with an existing simulated session. Release builds exclude the demo.
+The demo uses an in-memory library and simulates playback without music access. Tap **Smart Shuffle**, or browse to **Playlists → Evening Drive** to try a repeated song and an unavailable row. Add a modifier alongside `-demoLibrary` to exercise a specific case:
+
+- `-demoPlaying`: starts with an existing simulated session.
+- `-demoLarge`: loads 10,000 playable library rows.
+- `-demoDenied` / `-demoEmpty`: shows denied access or an authorised empty library.
+- `-demoFailOnce`: makes the first assigned queue fail to start so **Retry Playback** can start it.
+- `-demoReverseOrder`: uses a fixed reverse order, as the UI tests do.
+
+Release builds exclude the demo.
 
 ## Testing MusicKit on iPhone
 

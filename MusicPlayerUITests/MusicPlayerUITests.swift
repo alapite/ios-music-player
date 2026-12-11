@@ -69,7 +69,10 @@ final class MusicPlayerUITests: XCTestCase {
         let next = app.buttons["Next Track"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         next.tap()
-        XCTAssertTrue(app.staticTexts["Open Road"].firstMatch.waitForExistence(timeout: 5))
+        let current = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "player.track", "Open Road")
+        ).firstMatch
+        XCTAssertTrue(current.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Morning Light"].exists)
     }
 
@@ -87,6 +90,103 @@ final class MusicPlayerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["This is the order sent to Music. Changes made later aren’t shown."].exists)
         XCTAssertFalse(app.staticTexts["Up Next"].exists)
         capture("Queue and last submission")
+    }
+
+    func testAlbumPlaysInDiscOrder() {
+        let app = launchDemo()
+        openCollection("Northbound", in: "Albums", app: app)
+        let play = app.buttons["collection.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Disc 1"].exists)
+        XCTAssertTrue(app.staticTexts["Disc 2"].exists)
+        capture("Multi-disc album")
+        play.tap()
+        app.tabBars.buttons["Queue"].tap()
+        XCTAssertTrue(app.staticTexts["Night Drive"].firstMatch.waitForExistence(timeout: 5))
+        let next = app.buttons["Next Track"].firstMatch
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Open Road"].firstMatch.waitForExistence(timeout: 5))
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Morning Light"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testSecondCopyPlaysSuffix() {
+        let app = launchDemo()
+        openCollection("Evening Drive", in: "Playlists", app: app)
+        let second = app.buttons["song.playlist:evening-drive:2"]
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        let more = app.buttons["song.more.playlist:evening-drive:2"]
+        XCTAssertTrue(more.exists)
+        more.tap()
+        let album = app.buttons["Go to Album"]
+        XCTAssertTrue(album.waitForExistence(timeout: 5))
+        album.tap()
+        let albumBar = app.navigationBars["Northbound"]
+        XCTAssertTrue(albumBar.waitForExistence(timeout: 5))
+        albumBar.buttons.firstMatch.tap()
+        XCTAssertFalse(app.buttons["Next Track"].exists)
+        second.tap()
+
+        app.tabBars.buttons["Queue"].tap()
+        XCTAssertEqual(app.staticTexts["queue.submission"].label, "Last play order")
+        XCTAssertTrue(app.staticTexts["2 songs"].exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Coast Road")).firstMatch.exists)
+        app.buttons["Next Track"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Harbour Lights"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testScopedShufflePreservesPlaylist() {
+        let app = launchDemo()
+        openCollection("Evening Drive", in: "Playlists", app: app)
+        let first = app.buttons["song.playlist:evening-drive:0"]
+        let second = app.buttons["song.playlist:evening-drive:2"]
+        let shuffle = app.buttons["collection.shuffle"]
+        XCTAssertTrue(shuffle.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.exists)
+        XCTAssertTrue(second.exists)
+        capture("Evening Drive playlist")
+        shuffle.tap()
+        app.tabBars.buttons["Queue"].tap()
+        XCTAssertEqual(app.staticTexts["queue.submission"].label, "Last shuffle")
+        XCTAssertTrue(app.staticTexts["4 songs"].exists)
+        XCTAssertTrue(app.staticTexts["Harbour Lights"].firstMatch.waitForExistence(timeout: 5))
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(second.exists)
+        XCTAssertLessThan(first.frame.minY, second.frame.minY)
+    }
+
+    func testUnavailableRowCannotSubmit() {
+        let app = launchDemo()
+        openCollection("Evening Drive", in: "Playlists", app: app)
+        let unavailable = app.buttons["song.playlist:evening-drive:3"]
+        XCTAssertTrue(unavailable.waitForExistence(timeout: 5))
+        XCTAssertFalse(unavailable.isEnabled)
+        XCTAssertTrue(app.staticTexts["1 unavailable"].exists)
+        app.tabBars.buttons["Queue"].tap()
+        XCTAssertTrue(app.staticTexts["No order submitted yet"].exists)
+    }
+
+    func testEmptyPlaylistAndSameNamedArtists() {
+        let app = launchDemo()
+        openCollection("Empty Playlist", in: "Playlists", app: app)
+        XCTAssertTrue(app.staticTexts["Empty Collection"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["collection.play"].isEnabled)
+        app.navigationBars["Empty Playlist"].buttons.firstMatch.tap()
+        app.navigationBars["Playlists"].buttons.firstMatch.tap()
+        app.buttons["Artists"].tap()
+        let artists = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mira"))
+        XCTAssertTrue(artists.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(artists.count, 2)
+    }
+
+    private func openCollection(_ name: String, in kind: String, app: XCUIApplication) {
+        let category = app.buttons[kind]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        category.tap()
+        let collection = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: 5))
+        collection.tap()
     }
 
     func launchDemo(_ modifiers: [String] = []) -> XCUIApplication {

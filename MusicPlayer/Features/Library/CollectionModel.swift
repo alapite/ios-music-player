@@ -32,6 +32,7 @@ final class CollectionModel {
     @ObservationIgnored private var initialLoad: Task<Void, Never>?
     @ObservationIgnored private var summaryRequests: [CollectionKind: UUID] = [:]
     @ObservationIgnored private var detailRequests: [CollectionID: UUID] = [:]
+    @ObservationIgnored private var detailTasks: [CollectionID: Task<Void, Never>] = [:]
     @ObservationIgnored private var knownLinks: [String: CollectionLinks] = [:]
 
     init(loader: any CollectionLoading, authorization: any LibraryAuthorizing) {
@@ -43,6 +44,8 @@ final class CollectionModel {
         guard self.generation != generation else { return }
         initialLoad?.cancel()
         initialLoad = nil
+        for task in detailTasks.values { task.cancel() }
+        detailTasks.removeAll()
         loader.invalidateCollections()
         self.generation = generation
         summaries = [:]
@@ -80,13 +83,28 @@ final class CollectionModel {
     }
 
     func loadDetail(_ id: CollectionID) async {
-        guard let generation, checkAccess(), !Task.isCancelled,
-              detail(id) == nil, detailRequests[id] == nil else { return }
+        guard let generation, checkAccess(), !Task.isCancelled, detail(id) == nil else { return }
+        if let task = detailTasks[id] {
+            await task.value
+            return
+        }
         let token = UUID()
         detailRequests[id] = token
         details[id] = .loading
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await finishDetail(id, generation: generation, token: token)
+        }
+        detailTasks[id] = task
+        await task.value
+    }
+
+    private func finishDetail(_ id: CollectionID, generation: LibraryGeneration, token: UUID) async {
         defer {
-            if detailRequests[id] == token { detailRequests[id] = nil }
+            if detailRequests[id] == token {
+                detailRequests[id] = nil
+                detailTasks[id] = nil
+            }
         }
         let result = await capture { try await loader.detail(id: id, generation: generation) }
         guard checkAccess(), self.generation == generation, detailRequests[id] == token else { return }
@@ -96,6 +114,7 @@ final class CollectionModel {
     }
 
     func invalidateDetail(_ id: CollectionID) {
+        detailTasks.removeValue(forKey: id)?.cancel()
         detailRequests[id] = nil
         details[id] = nil
     }

@@ -19,7 +19,7 @@ struct SearchScreen: View {
             } else if request.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ContentUnavailableView("Search Your Library", systemImage: "magnifyingglass",
                                        description: Text("Find songs, albums, artists, and playlists."))
-            } else if let result = model.globalSearch.result {
+            } else if let result = model.globalSearch.result(matching: request.text) {
                 if result.songs.isEmpty && result.collections.isEmpty {
                     ContentUnavailableView.search
                 } else {
@@ -32,27 +32,22 @@ struct SearchScreen: View {
         .navigationTitle("Search")
         .searchable(text: $model.globalQuery, prompt: "Search Library")
         .disabled(!model.canBrowse)
-        .task(id: request) { await model.searchLibrary(request.text, summaries: request.summaries) }
+        .task(id: request) { await model.searchLibrary(request.text) }
     }
 
     private func resultsList(_ result: LibraryQuery.Results, generation: LibraryGeneration?) -> some View {
-        List {
+        let playingSong = model.uniquelyPlayingSong(in: result.songs)
+        return List {
             if !result.songs.isEmpty {
                 Section("Songs") {
                     ForEach(result.songs) { entry in
-                        Button {
+                        ActionableSongRow(model: model, entry: entry, isCurrent: entry.songID == playingSong,
+                                          canPlay: model.canSubmitSelection) {
                             guard let generation else { return }
                             Task {
                                 await model.submit(.from(entry.id), rows: result.songs, sourceTitle: "Search", generation: generation)
                             }
-                        } label: {
-                            LibrarySongRow(entry: entry)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(!model.canSubmitSelection)
-                        .accessibilityIdentifier("song.\(entry.id)")
                     }
                 }
             }

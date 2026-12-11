@@ -80,6 +80,7 @@ final class LiveCollectionLoader: CollectionLoading {
     private var items: [CollectionID: Item] = [:]
     private var cachedSummaries: [CollectionKind: [CollectionSummary]] = [:]
     private var summaryRequests: [CollectionKind: UUID] = [:]
+    private var summaryTasks: [CollectionKind: Task<[CollectionSummary], Error>] = [:]
     private var detailRequests: [CollectionID: UUID] = [:]
 
     init(
@@ -97,12 +98,35 @@ final class LiveCollectionLoader: CollectionLoading {
     func summaries(kind: CollectionKind, generation: LibraryGeneration) async throws -> [CollectionSummary] {
         try begin(generation)
         if let cached = cachedSummaries[kind] { return cached }
+        let task = summaryTasks[kind] ?? startSummaryRead(kind: kind, generation: generation)
+        let result = await task.result
+        try validate(generation)
+        return try result.get()
+    }
 
+    private func startSummaryRead(
+        kind: CollectionKind, generation: LibraryGeneration
+    ) -> Task<[CollectionSummary], Error> {
         let request = UUID()
         summaryRequests[kind] = request
-        defer {
-            if summaryRequests[kind] == request { summaryRequests[kind] = nil }
+        let task = Task { [weak self] in
+            guard let self else { throw CancellationError() }
+            return try await readSummaries(kind: kind, generation: generation, request: request)
         }
+        summaryTasks[kind] = task
+        return task
+    }
+
+    private func readSummaries(
+        kind: CollectionKind, generation: LibraryGeneration, request: UUID
+    ) async throws -> [CollectionSummary] {
+        defer {
+            if summaryRequests[kind] == request {
+                summaryRequests[kind] = nil
+                summaryTasks[kind] = nil
+            }
+        }
+        try validate(generation, current: summaryRequests[kind] == request)
         var offset = 0
         var collected: [CollectionSummary] = []
         var raw: [CollectionID: Item] = [:]
@@ -168,6 +192,8 @@ final class LiveCollectionLoader: CollectionLoading {
     }
 
     func invalidateCollections() {
+        for task in summaryTasks.values { task.cancel() }
+        summaryTasks.removeAll()
         generation = nil
         items.removeAll()
         cachedSummaries.removeAll()

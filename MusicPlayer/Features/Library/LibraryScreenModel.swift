@@ -133,10 +133,15 @@ final class LibraryScreenModel {
         }
     }
 
-    func searchLibrary(_ text: String, summaries: [CollectionSummary]) async {
+    func searchLibrary(_ text: String) async {
         guard checkLibraryAccess() else { return }
-        globalSearch.updateSnapshot(coordinator.snapshot, collections: summaries)
         await globalSearch.search(text)
+    }
+
+    func uniquelyPlayingSong(in rows: [LibraryEntry]) -> String? {
+        guard let songID = playback?.songID,
+              rows.lazy.filter({ $0.songID == songID }).prefix(2).count == 1 else { return nil }
+        return songID
     }
 
     func performPlayback(_ action: PlaybackAction) async {
@@ -169,6 +174,14 @@ final class LibraryScreenModel {
                 selection, rows: rows, sourceTitle: sourceTitle, generation: generation, isCurrent: isCurrent
             )
         }
+    }
+
+    func submit(_ selection: PlaybackSelection, from handle: CollectionModel.DetailHandle) async {
+        guard let collections, collections.isCurrent(handle) else { return }
+        await submit(selection, rows: handle.detail.playableEntries, sourceTitle: handle.detail.summary.name,
+                     generation: handle.generation, isCurrent: { [weak collections] in
+                         collections?.isCurrent(handle) == true
+                     })
     }
 
     private func perform(
@@ -232,8 +245,8 @@ final class LibraryScreenModel {
         let authorized = coordinator.checkAuthorization()
         songSearch.updateSnapshot(coordinator.snapshot)
         collections?.updateGeneration(coordinator.snapshot?.generation)
+        globalSearch.updateSnapshot(coordinator.snapshot, collections: collections?.allSummaries ?? [])
         guard !authorized else { return true }
-        globalSearch.updateSnapshot(nil)
         refreshID = nil
         loadError = nil
         transportFailure = nil

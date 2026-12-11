@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var collectionPath: Binding<[LibraryRoute]>?
+}
+
 enum LibraryRoute: Hashable {
     case songs
     case collections(CollectionKind)
@@ -22,6 +26,14 @@ extension CollectionKind {
         case .playlist: "music.note.list"
         }
     }
+
+    var titleText: String {
+        switch self {
+        case .album: String(localized: "Albums")
+        case .artist: String(localized: "Artists")
+        case .playlist: String(localized: "Playlists")
+        }
+    }
 }
 
 struct PlayerRoot: View {
@@ -35,12 +47,42 @@ struct PlayerRoot: View {
     @State private var searchPath: [LibraryRoute] = []
 
     var body: some View {
+        accessoryTabs
+            .task(id: scenePhase) {
+                if scenePhase == .active { await model.refreshAuthorization() }
+            }
+            .task { await model.observePlayback() }
+            .onChange(of: model.canBrowse) {
+                if !model.canBrowse {
+                    libraryPath.removeAll()
+                    searchPath.removeAll()
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var accessoryTabs: some View {
+        let bar = NowPlayingBar(
+            playback: model.playback, failure: model.playbackFailure, isBusy: model.isPlaybackBusy,
+            canRetry: model.canRetryPlayback,
+            perform: { action in Task { await model.performPlayback(action) } },
+            retry: { Task { await model.retryPlayback() } }
+        )
+        if #available(iOS 26.1, *) {
+            tabs.tabViewBottomAccessory(isEnabled: bar.isVisible) { bar }
+        } else {
+            tabs.tabViewBottomAccessory { bar }
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selection) {
             Tab("Library", systemImage: "music.note.house", value: .library) {
                 NavigationStack(path: $libraryPath) {
                     LibraryScreen(model: model)
                         .navigationDestination(for: LibraryRoute.self, destination: destination)
                 }
+                .environment(\.collectionPath, $libraryPath)
             }
             Tab("Queue", systemImage: "list.bullet", value: .queue) {
                 NavigationStack { QueueScreen(model: model) }
@@ -50,24 +92,7 @@ struct PlayerRoot: View {
                     SearchScreen(model: model)
                         .navigationDestination(for: LibraryRoute.self, destination: destination)
                 }
-            }
-        }
-        .tabViewBottomAccessory {
-            NowPlayingBar(
-                playback: model.playback, failure: model.playbackFailure, isBusy: model.isPlaybackBusy,
-                canRetry: model.canRetryPlayback,
-                perform: { action in Task { await model.performPlayback(action) } },
-                retry: { Task { await model.retryPlayback() } }
-            )
-        }
-        .task(id: scenePhase) {
-            if scenePhase == .active { await model.refreshAuthorization() }
-        }
-        .task { await model.observePlayback() }
-        .onChange(of: model.canBrowse) {
-            if !model.canBrowse {
-                libraryPath.removeAll()
-                searchPath.removeAll()
+                .environment(\.collectionPath, $searchPath)
             }
         }
     }
@@ -78,18 +103,13 @@ struct PlayerRoot: View {
         case .songs:
             SongsScreen(model: model)
         case .collections(let kind):
-            List {
-                if case .loaded(let summaries) = model.collections?.summaries[kind] {
-                    ForEach(summaries) { summary in
-                        NavigationLink(summary.name, value: LibraryRoute.detail(summary.id))
-                    }
-                }
+            if let collections = model.collections {
+                CollectionBrowser(kind: kind, model: collections)
             }
-            .navigationTitle(kind.title)
         case .detail(let id):
-            List(model.collections?.detail(id)?.detail.rows ?? []) { row in Text(row.title) }
-                .navigationTitle(model.collections?.detail(id)?.detail.summary.name ?? "Collection")
-                .task(id: model.libraryGeneration) { await model.collections?.loadDetail(id) }
+            if let collections = model.collections {
+                CollectionDetailScreen(id: id, model: model, collections: collections)
+            }
         }
     }
 }

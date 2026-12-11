@@ -5,6 +5,7 @@ struct LibraryScreen: View {
     let model: LibraryScreenModel
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var recentlyAdded: [CollectionSummary] {
         let albums = model.collections?.allSummaries ?? []
@@ -53,8 +54,22 @@ struct LibraryScreen: View {
                 let recent = recentlyAdded
                 if !recent.isEmpty {
                     Section("Recently Added") {
-                        ForEach(recent) { album in
-                            NavigationLink(album.name, value: LibraryRoute.detail(album.id))
+                        if dynamicTypeSize.isAccessibilitySize {
+                            ForEach(recent) { album in
+                                NavigationLink(album.name, value: LibraryRoute.detail(album.id))
+                            }
+                        } else {
+                            ScrollView(.horizontal) {
+                                LazyHStack(alignment: .top, spacing: 12) {
+                                    ForEach(recent) { album in
+                                        NavigationLink(value: LibraryRoute.detail(album.id)) {
+                                            CollectionTile(summary: album).frame(width: 136, alignment: .leading)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                            .scrollIndicators(.hidden)
                         }
                     }
                 }

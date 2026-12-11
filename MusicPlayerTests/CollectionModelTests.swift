@@ -45,6 +45,45 @@ struct CollectionModelTests {
         #expect(model.generation == nil)
         #expect(loader.invalidations > 0)
     }
+
+    @Test func invalidatingAnInFlightDetailCancelsItsLoader() async {
+        let id = CollectionID(kind: .playlist, rawID: "one")
+        let loader = CollectionStub()
+        let model = CollectionModel(loader: loader, authorization: CollectionAuthorization())
+        model.updateGeneration(LibraryGeneration())
+        loader.beforeDetail = {
+            model.invalidateDetail(id)
+            #expect(Task.isCancelled)
+        }
+
+        await model.loadDetail(id)
+
+        #expect(model.detail(id) == nil)
+        #expect(!Task.isCancelled)
+        loader.beforeDetail = nil
+        await model.loadDetail(id)
+        #expect(model.detail(id) != nil)
+    }
+
+    #if DEBUG
+    @Test func staleDetailCannotSubmitAfterReload() async throws {
+        let model = MusicPlayerServices.make(arguments: ["-demoLibrary"]).makeModel()
+        let id = CollectionID(kind: .playlist, rawID: "evening-drive")
+        await model.refreshAuthorization()
+        let collections = try #require(model.collections)
+        await collections.loadDetail(id)
+        let stale = try #require(collections.detail(id))
+        collections.invalidateDetail(id)
+        await collections.loadDetail(id)
+
+        await model.submit(.play, from: stale)
+        #expect(model.submittedPlayback == nil)
+
+        let current = try #require(collections.detail(id))
+        await model.submit(.play, from: current)
+        #expect(model.submittedPlayback?.entries.map(\.songID) == ["night-drive", "coast-road", "night-drive", "playlist-only"])
+    }
+    #endif
 }
 
 @MainActor
