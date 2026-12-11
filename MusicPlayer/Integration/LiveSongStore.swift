@@ -20,6 +20,18 @@ final class LiveSongStore {
         active = nil
     }
 
+    func isCurrent(_ generation: LibraryGeneration) -> Bool {
+        active?.generation == generation
+    }
+
+    func merge(_ songs: [Song], generation: LibraryGeneration) throws {
+        guard isCurrent(generation) else { throw ResolutionError.staleGeneration }
+        for song in songs where song.playParameters != nil {
+            let id = song.id.rawValue
+            if active?.songs[id] == nil { active?.songs[id] = song }
+        }
+    }
+
     /// Resolve and assign the live queue in the same main-actor turn.
     func resolve(generation: LibraryGeneration, songIDs: [String]) throws -> [Song] {
         guard let active, active.generation == generation else {

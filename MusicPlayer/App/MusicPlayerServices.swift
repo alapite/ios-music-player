@@ -4,6 +4,7 @@ import Foundation
 struct MusicPlayerServices {
     let authorization: any LibraryAuthorizing
     let library: any LibraryLoading
+    let collections: (any CollectionLoading)?
     let player: any MusicPlaying
     let orderEntries: ([LibraryEntry]) -> [LibraryEntry]
 
@@ -11,7 +12,7 @@ struct MusicPlayerServices {
         #if DEBUG
         if arguments.contains("-demoLibrary") {
             let demo = DemoMusicServices(startPlaying: arguments.contains("-demoPlaying"))
-            return Self(authorization: demo, library: demo, player: demo, orderEntries: orderWithSystemRandomness)
+            return Self(authorization: demo, library: demo, collections: nil, player: demo, orderEntries: orderWithSystemRandomness)
         }
         #endif
 
@@ -24,13 +25,15 @@ struct MusicPlayerServices {
         return Self(
             authorization: authorization,
             library: LiveLibraryLoader(authorization: authorization, store: store),
+            collections: LiveCollectionLoader(authorization: authorization, store: store),
             player: player,
             orderEntries: orderWithSystemRandomness
         )
     }
 
     func makeModel() -> LibraryScreenModel {
-        LibraryScreenModel(authorization: authorization, library: library, player: player, orderEntries: orderEntries)
+        LibraryScreenModel(authorization: authorization, library: library, player: player,
+                           collections: collections, orderEntries: orderEntries)
     }
 
     private static func orderWithSystemRandomness(_ entries: [LibraryEntry]) -> [LibraryEntry] {

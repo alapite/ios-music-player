@@ -88,22 +88,7 @@ final class LiveLibraryLoader: LibraryLoading {
             let songID = song.id.rawValue
             let occurrence = occurrences[songID, default: 0]
             occurrences[songID] = occurrence + 1
-            let artist = song.artistName
-            let artwork = song.artwork
-            return LibraryEntry(
-                occurrenceID: "\(occurrence):\(songID)",
-                songID: songID,
-                title: song.title,
-                artist: artist.isEmpty ? nil : artist,
-                albumTitle: song.albumTitle,
-                discNumber: song.discNumber,
-                trackNumber: song.trackNumber,
-                duration: song.duration,
-                addedDate: song.libraryAddedDate,
-                thumbnailURL: artwork?.url(width: 160, height: 160),
-                artworkURL: artwork?.url(width: 900, height: 900),
-                shareURL: song.url
-            )
+            return LibraryEntry(song: song, occurrenceID: "\(occurrence):\(songID)")
         }
     }
 
@@ -114,5 +99,19 @@ final class LiveLibraryLoader: LibraryLoading {
         request.includeOnlyDownloadedContent = false
         let response = try await request.response()
         return Array(response.items)
+    }
+}
+
+extension LibraryEntry {
+    init(song: Song, occurrenceID: String) {
+        let artwork = song.artwork
+        self.init(
+            occurrenceID: occurrenceID, songID: song.id.rawValue, title: song.title,
+            artist: song.artistName.isEmpty ? nil : song.artistName,
+            albumTitle: song.albumTitle, discNumber: song.discNumber, trackNumber: song.trackNumber,
+            duration: song.duration, addedDate: song.libraryAddedDate,
+            thumbnailURL: artwork?.url(width: 160, height: 160),
+            artworkURL: artwork?.url(width: 900, height: 900), shareURL: song.url
+        )
     }
 }

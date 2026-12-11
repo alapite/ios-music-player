@@ -31,6 +31,7 @@ final class LibraryScreenModel {
     private let coordinator: LibraryCoordinator
     private let player: any MusicPlaying
     let songSearch = LibrarySearchModel()
+    let collections: CollectionModel?
     private var hasCheckedAccess = false
     private var isConnecting = false
     private var refreshID: UUID?
@@ -80,16 +81,19 @@ final class LibraryScreenModel {
         authorization: any LibraryAuthorizing,
         library: any LibraryLoading,
         player: any MusicPlaying,
+        collections: (any CollectionLoading)? = nil,
         orderEntries: @escaping ([LibraryEntry]) -> [LibraryEntry]
     ) {
         self.authorization = authorization
         self.player = player
+        self.collections = collections.map { CollectionModel(loader: $0, authorization: authorization) }
         coordinator = LibraryCoordinator(
             authorization: authorization,
             library: library,
             player: player,
             orderEntries: orderEntries
         )
+        self.collections?.onAccessLoss = { [weak self] in _ = self?.checkLibraryAccess() }
     }
 
     func refreshAuthorization() async {
@@ -206,6 +210,7 @@ final class LibraryScreenModel {
         hasCheckedAccess = true
         let authorized = coordinator.checkAuthorization()
         songSearch.updateSnapshot(coordinator.snapshot)
+        collections?.updateGeneration(coordinator.snapshot?.generation)
         guard !authorized else { return true }
         refreshID = nil
         loadError = nil

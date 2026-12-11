@@ -3,6 +3,19 @@ import Testing
 
 @MainActor
 struct LiveSongStoreTests {
+    @Test func mergeRejectsAStaleGenerationBeforeAddingSongs() throws {
+        let store = LiveSongStore()
+        let stale = store.publish([])
+        let current = store.publish([])
+        let song = try MusicKitFixture.song("exclusive", playable: true)
+
+        #expect(throws: LiveSongStore.ResolutionError.staleGeneration) {
+            try store.merge([song], generation: stale)
+        }
+        #expect(throws: LiveSongStore.ResolutionError.missingSong("exclusive")) {
+            try store.resolve(generation: current, songIDs: ["exclusive"])
+        }
+    }
     @Test func resolvesEverySongInRequestOrderIncludingDuplicates() throws {
         let store = LiveSongStore()
         let first = try MusicKitFixture.song("first")
