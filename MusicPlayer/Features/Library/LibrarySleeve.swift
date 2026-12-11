@@ -45,6 +45,7 @@ struct LibrarySleeve: View {
             .tint(labelColor)
             .foregroundStyle(canShuffle ? Color.black : Color.white.opacity(0.72))
             .disabled(!canShuffle)
+            .accessibilityIdentifier("library.shuffle")
             .padding(.top, 4)
         }
         .foregroundStyle(.white)

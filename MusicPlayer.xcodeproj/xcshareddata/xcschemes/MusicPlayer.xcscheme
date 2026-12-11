@@ -51,6 +51,17 @@
                ReferencedContainer = "container:MusicPlayer.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "10539BB779A1510000000004"
+               BuildableName = "MusicPlayerUITests.xctest"
+               BlueprintName = "MusicPlayerUITests"
+               ReferencedContainer = "container:MusicPlayer.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

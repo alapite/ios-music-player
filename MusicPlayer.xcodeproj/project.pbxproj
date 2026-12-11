@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXContainerItemProxy section */
+		10539BB779A1510000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 28A0D98EA52FEC68D1F3F21F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BD58B6512631B9F454D42955;
+			remoteInfo = MusicPlayer;
+		};
 		F384403954D5F8FDFBEFD7CA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 28A0D98EA52FEC68D1F3F21F /* Project object */;
@@ -17,12 +24,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		10539BB779A1510000000002 /* MusicPlayerUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MusicPlayerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2E9897334C2441519DA93083 /* Project.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Project.xcconfig; sourceTree = "<group>"; };
 		397EABB9A25E681AAFFABF26 /* MusicPlayer.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MusicPlayer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AB764F54292C42623155083 /* MusicPlayerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MusicPlayerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		10539BB779A1510000000003 /* MusicPlayerUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MusicPlayerUITests;
+			sourceTree = "<group>";
+		};
 		493DE5B1C1E7DF3551A7BB82 /* MusicPlayerTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MusicPlayerTests;
@@ -41,6 +54,7 @@
 			children = (
 				397EABB9A25E681AAFFABF26 /* MusicPlayer.app */,
 				7AB764F54292C42623155083 /* MusicPlayerTests.xctest */,
+				10539BB779A1510000000002 /* MusicPlayerUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -50,6 +64,7 @@
 			children = (
 				6AE8D30A051ECF29132B8DF9 /* MusicPlayer */,
 				493DE5B1C1E7DF3551A7BB82 /* MusicPlayerTests */,
+				10539BB779A1510000000003 /* MusicPlayerUITests */,
 				2E9897334C2441519DA93083 /* Project.xcconfig */,
 				2294F0FFA68A72A607B67FDB /* Products */,
 			);
@@ -58,6 +73,27 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		10539BB779A1510000000004 /* MusicPlayerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10539BB779A1510000000007 /* Build configuration list for PBXNativeTarget "MusicPlayerUITests" */;
+			buildPhases = (
+				10539BB779A1510000000005 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				10539BB779A1510000000006 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				10539BB779A1510000000003 /* MusicPlayerUITests */,
+			);
+			name = MusicPlayerUITests;
+			packageProductDependencies = (
+			);
+			productName = MusicPlayerUITests;
+			productReference = 10539BB779A1510000000002 /* MusicPlayerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		BD58B6512631B9F454D42955 /* MusicPlayer */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 387CF899B7BA1516FC915310 /* Build configuration list for PBXNativeTarget "MusicPlayer" */;
@@ -108,6 +144,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					10539BB779A1510000000004 = {
+						TestTargetID = BD58B6512631B9F454D42955;
+					};
 				};
 			};
 			buildConfigurationList = 5D6A79B571E4404761D79380 /* Build configuration list for PBXProject "MusicPlayer" */;
@@ -126,11 +165,19 @@
 			targets = (
 				BD58B6512631B9F454D42955 /* MusicPlayer */,
 				EB3F1F4E6C619BB209DB5DF8 /* MusicPlayerTests */,
+				10539BB779A1510000000004 /* MusicPlayerUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
+		10539BB779A1510000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8CBCF38132833B9841083FCC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -148,6 +195,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		10539BB779A1510000000006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BD58B6512631B9F454D42955 /* MusicPlayer */;
+			targetProxy = 10539BB779A1510000000001 /* PBXContainerItemProxy */;
+		};
 		14A6158D47E7E1490B6613B5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = BD58B6512631B9F454D42955 /* MusicPlayer */;
@@ -156,6 +208,34 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		10539BB779A1510000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEVELOPMENT_TEAM = "$(MUSICPLAYER_DEVELOPMENT_TEAM)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MUSICPLAYER_BUNDLE_IDENTIFIER)UITests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MusicPlayer;
+			};
+			name = Debug;
+		};
+		10539BB779A1510000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEVELOPMENT_TEAM = "$(MUSICPLAYER_DEVELOPMENT_TEAM)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MUSICPLAYER_BUNDLE_IDENTIFIER)UITests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MusicPlayer;
+			};
+			name = Release;
+		};
 		1FDF60801995E87EC4D02FAD /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -360,6 +440,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		10539BB779A1510000000007 /* Build configuration list for PBXNativeTarget "MusicPlayerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10539BB779A1510000000008 /* Debug */,
+				10539BB779A1510000000009 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		387CF899B7BA1516FC915310 /* Build configuration list for PBXNativeTarget "MusicPlayer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
