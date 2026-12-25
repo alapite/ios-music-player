@@ -51,6 +51,20 @@ struct MusicPlayerServicesTests {
         #expect(state?.title != nil)
     }
 
+    @Test func demoPreviousReturnsToTheEarlierEntryAndStopsAtTheFirst() async throws {
+        let services = MusicPlayerServices.make(arguments: ["-demoLibrary"])
+        let snapshot = try await services.library.load()
+        try await services.player.submitQueue(snapshot.entries, generation: snapshot.generation)
+        try await services.player.skipToNextEntry()
+        var states = services.player.playbackStates().makeAsyncIterator()
+        #expect(await states.next()?.songID == snapshot.entries[1].songID)
+
+        try await services.player.skipToPreviousEntry()
+        #expect(await states.next()?.songID == snapshot.entries[0].songID)
+        try await services.player.skipToPreviousEntry()
+        #expect(await states.next()?.songID == snapshot.entries[0].songID)
+    }
+
     @Test func demoDoesNotTouchLiveServices() async throws {
         let services = MusicPlayerServices.make(arguments: ["-demoLibrary", "-demoReverseOrder", "-traceShuffleQueue"])
         let demo = try #require(services.authorization as? DemoMusicServices)

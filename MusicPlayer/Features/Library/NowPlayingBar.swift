@@ -34,6 +34,11 @@ struct NowPlayingBar: View {
             .padding(.horizontal, 14)
         } else if let playback, hasPlayback(playback) {
             HStack(spacing: 4) {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    ArtworkTile(url: playback.artworkURL)
+                        .frame(width: 34, height: 34)
+                        .padding(.trailing, 4)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(playback.title ?? "Track details unavailable")
                         .font(.headline)
@@ -62,6 +67,16 @@ struct NowPlayingBar: View {
 
     private func controls(_ playback: PlaybackState) -> some View {
         HStack(spacing: 0) {
+            if playback.title != nil || playback.songID != nil {
+                Button {
+                    perform(.previous)
+                } label: {
+                    Label("Previous Track", systemImage: "backward.end.fill")
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
+                }
+            }
             if playback.status != .unknown {
                 let playing = playback.status == .playing
                     || playback.status == .seekingForward || playback.status == .seekingBackward

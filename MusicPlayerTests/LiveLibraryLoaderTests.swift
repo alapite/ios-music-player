@@ -327,4 +327,5 @@ private final class QueueSubmissionSpy: MusicPlaying {
     func play() async throws {}
     func pause() {}
     func skipToNextEntry() async throws {}
+    func skipToPreviousEntry() async throws {}
 }

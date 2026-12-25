@@ -38,6 +38,10 @@ final class SystemMusicPlayerDriver: SystemPlaybackDriving {
         try await SystemMusicPlayer.shared.skipToNextEntry()
     }
 
+    func skipToPreviousEntry() async throws {
+        try await SystemMusicPlayer.shared.skipToPreviousEntry()
+    }
+
     func observeChanges(_ onChange: @escaping @MainActor () -> Void) -> AnyCancellable {
         changes.sink { _ in onChange() }
     }

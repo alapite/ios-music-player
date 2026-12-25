@@ -336,6 +336,34 @@ struct LibraryScreenModelTests {
         #expect(fixture.services.commands.count == 1)
     }
 
+    @Test func previousReachesThePlayerOnceAndReportsFailure() async {
+        let fixture = Fixture(status: .authorized, entries: [LibraryFixture.entry("first")])
+        await fixture.model.refreshAuthorization()
+
+        await fixture.model.performPlayback(.previous)
+        #expect(fixture.services.commands == [.previous])
+        #expect(fixture.model.playbackFailure == nil)
+
+        fixture.services.transportError = .unavailable
+        await fixture.model.performPlayback(.previous)
+        #expect(fixture.model.playbackFailure?.retryStartsPlayback == false)
+        #expect(fixture.model.canRetryPlayback)
+    }
+
+    @Test func currentPositionFollowsTheObservedSong() async {
+        let entries = ["first", "second", "third"].map { LibraryFixture.entry($0) }
+        let fixture = Fixture(status: .authorized, entries: entries)
+        await fixture.model.refreshAuthorization()
+        #expect(fixture.model.submittedPosition == .unknown)
+        await fixture.model.performPlayback(.shuffle)
+
+        fixture.services.emit(PlaybackState(status: .playing, songID: "second", title: "Second", artist: nil))
+        fixture.services.finishPlaybackUpdates()
+        await fixture.model.observePlayback()
+
+        #expect(fixture.model.submittedPosition == .current(index: 1))
+    }
+
     @Test func aNewTransportCommandClearsSubmissionRetry() async {
         let fixture = Fixture(status: .authorized, entries: [LibraryFixture.entry("first")])
         await fixture.model.refreshAuthorization()
@@ -374,6 +402,7 @@ private final class FeatureServices: LibraryAuthorizing, LibraryLoading, MusicPl
         case play
         case pause
         case skip
+        case previous
     }
 
     enum Failure: Error {
@@ -384,6 +413,7 @@ private final class FeatureServices: LibraryAuthorizing, LibraryLoading, MusicPl
     var snapshot: LibrarySnapshot
     var loadError: Failure?
     var submissionError: (any Error)?
+    var transportError: Failure?
     var beforeRequestCompletes: (() async -> Void)?
     var beforeLoadCompletes: (() async -> Void)?
     var beforeSubmissionCompletes: (() async -> Void)?
@@ -431,6 +461,10 @@ private final class FeatureServices: LibraryAuthorizing, LibraryLoading, MusicPl
     func play() async throws { commands.append(.play) }
     func pause() { commands.append(.pause) }
     func skipToNextEntry() async throws { commands.append(.skip) }
+    func skipToPreviousEntry() async throws {
+        commands.append(.previous)
+        if let transportError { throw transportError }
+    }
     func emit(_ state: PlaybackState) { updates.continuation.yield(state) }
     func finishPlaybackUpdates() { updates.continuation.finish() }
 }

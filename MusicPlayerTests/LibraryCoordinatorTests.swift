@@ -221,6 +221,7 @@ private final class PlayerSpy: MusicPlaying {
         case play
         case pause
         case skip
+        case previous
     }
 
     private(set) var commands: [Command] = []
@@ -240,4 +241,5 @@ private final class PlayerSpy: MusicPlaying {
     func play() async throws { commands.append(.play) }
     func pause() { commands.append(.pause) }
     func skipToNextEntry() async throws { commands.append(.skip) }
+    func skipToPreviousEntry() async throws { commands.append(.previous) }
 }

@@ -5,7 +5,7 @@ import Testing
 import UIKit
 @testable import MusicPlayer
 
-private typealias KitPlayer = MusicKit.MusicPlayer
+typealias KitPlayer = MusicKit.MusicPlayer
 
 @MainActor
 struct LiveSystemMusicPlayerTests {
@@ -121,9 +121,10 @@ struct LiveSystemMusicPlayerTests {
 
         fixture.adapter.pause()
         try await fixture.adapter.skipToNextEntry()
+        try await fixture.adapter.skipToPreviousEntry()
         try await fixture.adapter.play()
 
-        #expect(Array(fixture.driver.commands.suffix(3)) == [.pause, .skip, .play])
+        #expect(Array(fixture.driver.commands.suffix(4)) == [.pause, .skip, .previous, .play])
         #expect(fixture.driver.shuffleMode == .songs)
     }
 
@@ -138,6 +139,18 @@ struct LiveSystemMusicPlayerTests {
 
         #expect(state == PlaybackState(status: .playing, songID: "outside", title: "Already Playing", artist: "External Artist"))
         #expect(fixture.driver.commands.isEmpty)
+    }
+
+    @Test func observationIncludesAvailableArtwork() async throws {
+        let fixture = Fixture()
+        let song = try MusicKitFixture.song("covered", metadata: [
+            "artwork": ["url": "https://example.com/{w}x{h}.jpg", "width": 1200, "height": 1200],
+        ])
+        fixture.driver.currentEntry = KitPlayer.Queue.Entry(song)
+
+        var states = fixture.adapter.playbackStates().makeAsyncIterator()
+
+        #expect(await states.next()?.artworkURL?.absoluteString == "https://example.com/160x160.jpg")
     }
 
     @Test func observationReportsExternalPauseAndSkipAfterSubmittingAQueue() async throws {
@@ -297,13 +310,14 @@ private struct Fixture {
 }
 
 @MainActor
-private final class RecordingPlaybackDriver: SystemPlaybackDriving {
+final class RecordingPlaybackDriver: SystemPlaybackDriving {
     enum Command: Equatable {
         case disableShuffle
         case replace([Song])
         case play
         case pause
         case skip
+        case previous
     }
 
     enum Failure: Error {
@@ -337,6 +351,7 @@ private final class RecordingPlaybackDriver: SystemPlaybackDriving {
 
     func pause() { commands.append(.pause) }
     func skipToNextEntry() async throws { commands.append(.skip) }
+    func skipToPreviousEntry() async throws { commands.append(.previous) }
 
     func observeChanges(_ onChange: @escaping @MainActor () -> Void) -> AnyCancellable {
         changes.sink { _ in onChange() }

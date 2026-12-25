@@ -99,6 +99,10 @@ final class LiveSystemMusicPlayer: MusicPlaying {
         try await driver.skipToNextEntry()
     }
 
+    func skipToPreviousEntry() async throws {
+        try await driver.skipToPreviousEntry()
+    }
+
     private func readPlaybackState() -> PlaybackState {
         let entry = driver.currentEntry
         let song: Song?
@@ -111,7 +115,8 @@ final class LiveSystemMusicPlayer: MusicPlaying {
             status: Self.status(for: driver.playbackStatus),
             songID: song?.id.rawValue,
             title: entry?.title,
-            artist: song?.artistName ?? entry?.subtitle
+            artist: song?.artistName ?? entry?.subtitle,
+            artworkURL: entry?.artwork?.url(width: 160, height: 160)
         )
     }
 

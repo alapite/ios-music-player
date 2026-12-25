@@ -86,6 +86,7 @@ struct LibraryScreen: View {
             }
         }
         .listStyle(.plain)
+        .refreshable { await model.refreshAuthorization() }
         .navigationTitle("Library")
     }
 

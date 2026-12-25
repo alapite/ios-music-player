@@ -113,6 +113,12 @@ final class DemoMusicServices: LibraryAuthorizing, LibraryLoading, CollectionLoa
         }
     }
 
+    func skipToPreviousEntry() async throws {
+        guard !queue.isEmpty else { return }
+        currentIndex = max(0, currentIndex - 1)
+        setStatus(playbackStatus)
+    }
+
     private var playbackState: PlaybackState {
         let current = queue.indices.contains(currentIndex) ? queue[currentIndex] : nil
         return PlaybackState(status: playbackStatus, songID: current?.songID, title: current?.title, artist: current?.artist)

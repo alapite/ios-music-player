@@ -11,6 +11,7 @@ protocol SystemPlaybackDriving {
     func play() async throws
     func pause()
     func skipToNextEntry() async throws
+    func skipToPreviousEntry() async throws
 
     func observeChanges(_ onChange: @escaping @MainActor () -> Void) -> AnyCancellable
     func refreshObservation()

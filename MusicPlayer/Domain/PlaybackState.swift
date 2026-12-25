@@ -1,3 +1,5 @@
+import Foundation
+
 struct PlaybackState: Equatable, Sendable {
     enum Status: Equatable, Sendable {
         case stopped
@@ -14,4 +16,5 @@ struct PlaybackState: Equatable, Sendable {
     let songID: String?
     let title: String?
     let artist: String?
+    var artworkURL: URL? = nil
 }

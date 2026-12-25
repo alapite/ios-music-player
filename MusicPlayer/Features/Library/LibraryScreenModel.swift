@@ -20,6 +20,7 @@ final class LibraryScreenModel {
         case play
         case pause
         case skip
+        case previous
     }
 
     struct PlaybackFailure: Equatable {
@@ -75,6 +76,7 @@ final class LibraryScreenModel {
     var canBrowse: Bool { libraryGeneration != nil }
     var canSubmitSelection: Bool { canBrowse && !isRefreshingLibrary && !isPlaybackBusy }
     var submittedPlayback: SubmittedPlayback? { coordinator.submittedPlayback }
+    var submittedPosition: SubmittedPlayback.Position { submittedPlayback?.position(of: playback?.songID) ?? .unknown }
     var isRefreshingLibrary: Bool { coordinator.snapshot != nil && refreshID != nil }
     var refreshFailure: String? { coordinator.snapshot != nil && refreshID == nil ? loadError : nil }
     var isPlaybackBusy: Bool { activePlaybackAction != nil }
@@ -157,6 +159,7 @@ final class LibraryScreenModel {
             case .play: try await player.play()
             case .pause: player.pause()
             case .skip: try await player.skipToNextEntry()
+            case .previous: try await player.skipToPreviousEntry()
             }
         }
     }
