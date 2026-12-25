@@ -41,11 +41,11 @@ Follow [AGENTS.md](../../AGENTS.md) for every behaviour change: write a focused 
 
 ### A1. Establish a fresh engineering baseline
 
-- [ ] Record the commit, Xcode version, simulator model and runtime. Use the [documented scheme and commands](../../README.md#build-and-run) from a clean checkout and a fresh result path per run.
-- [ ] Build Debug and run the full Swift Testing and XCTest UI suites. Confirm the purpose-string test and all expected suites ran.
-- [ ] Build Release for the simulator and unsigned for iPhone. Check the Release executable excludes demo and tracing functionality.
-- [ ] Investigate failures and unexpected skips, fix regressions and rerun the full suite.
-- [ ] Update `STAGE_6_VERIFICATION.md` with build results, counts, result bundle locations and outstanding checks.
+- [x] Record the commit, Xcode version, simulator model and runtime. Use the [documented scheme and commands](../../README.md#build-and-run) from a clean checkout and a fresh result path per run.
+- [x] Build Debug and run the full Swift Testing and XCTest UI suites. Confirm the purpose-string test and all expected suites ran.
+- [x] Build Release for the simulator and unsigned for iPhone. Check the Release executable excludes demo and tracing functionality.
+- [x] Investigate failures and unexpected skips, fix regressions and rerun the full suite.
+- [x] Update `STAGE_6_VERIFICATION.md` with build results, counts, result bundle locations and outstanding checks.
 
 **Pass:** All builds and automated tests succeed with no unexpected skips. Proceed directly to B1 and B2.
 
@@ -53,8 +53,8 @@ Follow [AGENTS.md](../../AGENTS.md) for every behaviour change: write a focused 
 
 Measure the existing `ArtistSpacingShuffle` before changing its policy.
 
-- [ ] Confirm empty and singleton inputs, occurrence preservation, repeated song IDs, normalized and missing artist names, minimum adjacent repeats, dominant-artist distribution and same-seed reproducibility.
-- [ ] Compare Smart Shuffle with Swift's ordinary random shuffle using the same fixture inputs and at least 100 fixed seeds per distribution. Check variation across seeds. Treat ordinary random shuffle as a baseline, not a reproduction of Apple's algorithm.
+- [x] Confirm empty and singleton inputs, occurrence preservation, repeated song IDs, normalized and missing artist names, minimum adjacent repeats, dominant-artist distribution and same-seed reproducibility.
+- [x] Compare Smart Shuffle with Swift's ordinary random shuffle using the same fixture inputs and at least 100 fixed seeds per distribution. Check variation across seeds. Treat ordinary random shuffle as a baseline, not a reproduction of Apple's algorithm.
 
 | Fixture | Songs | Artists | Purpose |
 | --- | ---: | ---: | --- |
@@ -66,17 +66,17 @@ Measure the existing `ArtistSpacingShuffle` before changing its policy.
 | Long tail | 10,000 | 2,000 | Many occasional artists |
 | Extreme | 50,000 | 5,000 | Stress testing |
 
-- [ ] Require zero missing or unintended duplicate occurrences. For the algorithm's artist groups, require `max(0, 2 × largest group count − total count − 1)` adjacent repeats.
-- [ ] Measure same-artist returns within three and five tracks, distinct artists in the first 25 and 50 tracks, artist share by queue quarter and variation between runs.
-- [ ] Report whether wider spacing and early diversity improve, and check for systematic front-loading. Treat these as observations until the listening trial establishes preferences.
+- [x] Require zero missing or unintended duplicate occurrences. For the algorithm's artist groups, require `max(0, 2 × largest group count − total count − 1)` adjacent repeats.
+- [x] Measure same-artist returns within three and five tracks, distinct artists in the first 25 and 50 tracks, artist share by queue quarter and variation between runs.
+- [x] Report whether wider spacing and early diversity improve, and check for systematic front-loading. Treat these as observations until the listening trial establishes preferences.
 
 **Deliverable:** Reproducible statistical tests and `SHUFFLE_QUALITY_REPORT.md`. A sequence like A–B–A–C–A–D avoids adjacent repeats but may still feel repetitive. Use the results to decide whether wider spacing is worthwhile.
 
 ### A3. Benchmark performance
 
-- [ ] In optimized builds, measure artist grouping, order generation, resolution and simulated queue submission separately. Record hardware, build configuration and repeatable inputs.
-- [ ] Profile memory, main-thread stalls, scrolling and search with large libraries.
-- [ ] Optimize measured bottlenecks and rerun. Preserve the full queue at every size.
+- [x] In optimized builds, measure artist grouping, order generation, resolution and simulated queue submission separately. Record hardware, build configuration and repeatable inputs.
+- [x] Profile memory, main-thread stalls, scrolling and search with large libraries.
+- [x] Optimize measured bottlenecks and rerun. Preserve the full queue at every size.
 
 | Songs | Provisional shuffle computation target |
 | ---: | ---: |
@@ -90,10 +90,10 @@ Measure the existing `ArtistSpacingShuffle` before changing its policy.
 
 ### A4. Finish the personal-use interface
 
-- [ ] **Library:** Make whole-library Smart Shuffle discoverable and available in one tap. Show playable count, title, artist and available artwork. Check refresh, search, loading and actionable errors.
-- [ ] **Playback:** Show the current song and available artwork. Keep play, pause, next and previous where supported accessible while browsing. Provide retry after startup failure.
-- [ ] **Queue:** Show submitted order and upcoming tracks. Indicate the current item only when identifiable. Distinguish external playback changes from the submitted queue; never guess which duplicate is playing. Check large-queue scrolling.
-- [ ] **Usability:** Check light and dark appearance, Dynamic Type, VoiceOver, rapid taps, backgrounding and foregrounding.
+- [x] **Library:** Make whole-library Smart Shuffle discoverable and available in one tap. Show playable count, title, artist and available artwork. Check refresh, search, loading and actionable errors.
+- [x] **Playback:** Show the current song and available artwork. Keep play, pause, next and previous where supported accessible while browsing. Provide retry after startup failure.
+- [x] **Queue:** Show submitted order and upcoming tracks. Indicate the current item only when identifiable. Distinguish external playback changes from the submitted queue; never guess which duplicate is playing. Check large-queue scrolling.
+- [ ] **Usability:** Check light and dark appearance, Dynamic Type, VoiceOver, rapid taps, backgrounding and foregrounding. *(Automated checks pass; check VoiceOver by hand on the iPhone.)*
 
 Run the Debug app with `-demoLibrary` alone and then with each modifier:
 
@@ -111,11 +111,11 @@ Run the Debug app with `-demoLibrary` alone and then with each modifier:
 
 ### A5. Prepare physical-device diagnostics
 
-- [ ] Retain the existing `-traceShuffleQueue` flag and add opt-in `-debugPlaybackDiagnostics` if needed.
-- [ ] Record authorization status, discovered, playable and excluded counts, and library loading time.
-- [ ] Time shuffle, resolution, assignment and observed playback startup separately.
-- [ ] Compare submitted order with observed playback changes. Capture MusicKit error domains and codes.
-- [ ] Keep diagnostics Debug-only and local. Verify tracing failures cannot block playback.
+- [x] Retain the existing `-traceShuffleQueue` flag and add opt-in `-debugPlaybackDiagnostics` if needed.
+- [x] Record authorization status, discovered, playable and excluded counts, and library loading time.
+- [x] Time shuffle, resolution, assignment and observed playback startup separately.
+- [x] Compare submitted order with observed playback changes. Capture MusicKit error domains and codes.
+- [x] Keep diagnostics Debug-only and local. Verify tracing failures cannot block playback.
 
 **Pass:** A failed device run can be narrowed to provisioning, authorization, library discovery, filtering, shuffle, assignment, startup or observation.
 

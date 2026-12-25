@@ -25,6 +25,7 @@ xcodebuild -project MusicPlayer.xcodeproj -scheme MusicPlayer \
 - `MusicPlayer/App/` contains the SwiftUI entry point and the main-actor `LibraryCoordinator`.
 - `MusicPlayer/Domain/` contains library, authorization, and playback contracts that do not depend on MusicKit.
 - `MusicPlayer/Features/Library/` contains the listener screen, Now Playing controls, and their presentation state.
+- `MusicPlayer/Features/Queue/` contains the submitted order and the current song’s position in it.
 - `MusicPlayer/Integration/` contains `LiveSongStore`, the shared MusicKit song store.
 - `MusicPlayer/Library/` contains the live MusicKit authorization adapter and paginated library loader.
 - `MusicPlayer/Playback/` contains the ordered queue adapter and system playback observation.
@@ -95,5 +96,24 @@ xcrun devicectl device copy from --device "$IPHONE" \
 ```
 
 Set `IPHONE` to the test device’s name or identifier and `APP_BUNDLE_ID` to the signed app’s bundle identifier. The trace contains library metadata; keep exported copies outside the repository. Release builds exclude the trace.
+
+### Diagnose a device run
+
+Add `-debugPlaybackDiagnostics` to the Debug scheme’s **Run → Arguments** with `-demoLibrary` off. Each launch starts a new `Library/Caches/MusicPlayerDiagnostics.jsonl` in the app’s sandbox, with one JSON event per line. Copy it with the command above, changing the file name. It works alongside `-traceShuffleQueue`.
+
+| Event | What it shows |
+| --- | --- |
+| `authorization` | Music access status, whenever it changes |
+| `libraryLoaded` / `libraryFailed` | Discovered, playable and excluded songs, and loading time |
+| `submission` | Queue size and time spent on shuffle, resolution, assignment and the play call, or the stage that failed |
+| `started` | Time from tap, and from assignment, until the first submitted song is seen playing |
+| `observed` | Whether each new song matches the next submitted position. Repeated songs are not matched by guesswork. |
+| `transportFailed` | A failed play, next or previous command |
+
+Failures list error domains and codes. Song names and IDs are left out. If the log can’t be written, playback continues. Release builds exclude the diagnostics.
+
+## Measure shuffle quality and performance
+
+[Shuffle quality](SHUFFLE_QUALITY_REPORT.md) and [performance](PERFORMANCE_REPORT.md) record the latest results and the commands to reproduce them.
 
 See [Stage 6 verification](STAGE_6_VERIFICATION.md) for the clean-build results and outstanding iPhone acceptance checks.

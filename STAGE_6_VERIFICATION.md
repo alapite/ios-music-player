@@ -2,7 +2,26 @@
 
 **Status:** Simulator validation passed. Release acceptance is blocked on physical-device testing.
 
-## Clean checkout results
+## Stage A results
+
+December 25, 2026 · Xcode 27.3 (`27C47`) · iPhone 17 Pro Simulator, iOS 26.4 (`23E244`).
+
+| Check | Baseline: clean checkout of `f22333d` | After stage A: working tree, before it was committed |
+| --- | --- | --- |
+| Simulator Debug build | Passed · `A1-Build.log` | Passed · `Final-Build.log` |
+| Swift Testing suite | 100 passed, 0 failed, 0 skipped · `A1-Test.xcresult` | 122 passed, 0 failed, 0 skipped · `Final-Unit.xcresult` |
+| XCTest UI suite | 9 passed, 0 failed, 0 skipped · `A1-Test.xcresult` | 18 passed, 0 failed, 0 skipped · `Final-UI-0`, `-1` and `-2.xcresult` |
+| Simulator Release build | Passed · `A1-ReleaseSim.log` | Passed · `Final-ReleaseSim.log` |
+| Unsigned iPhone Release build | Passed, minimum iOS 26.0 · `A1-ReleaseDevice.log` | Passed · `Final-ReleaseDevice.log` |
+| Demo, tracing and diagnostics strings in Release executables | None | None |
+
+The purpose-string test, `appProvidesAMusicLibraryUsageDescription`, ran in both. The final suites ran at the same time on four iOS 26.4 simulators: iPhone 17 Pro, 17 Pro Max, 17 and Air. Bundles and logs are in the git-ignored `.build/stage-a-results/`. `A4-Red.log`, `A4-RedUI.xcresult` and `A5-Red.log` record the failing tests written before the implementation.
+
+See also the [shuffle quality](SHUFFLE_QUALITY_REPORT.md) and [performance](PERFORMANCE_REPORT.md) reports, and the [ready](docs/screenshots/ready.png), [playing](docs/screenshots/playing.png), [queue](docs/screenshots/queue.png) and [dark, largest text](docs/screenshots/dark-largest-text.png) screenshots.
+
+**Still to check on an iPhone:** everything under [Physical iPhone](#physical-iphone), VoiceOver by hand, and whether artwork from the real library appears. Artwork loads from the URLs MusicKit supplies, and the demo library has none.
+
+## Earlier clean checkout results
 
 December 7, 2026 · Xcode 27.2 (`27B52`) · iPhone 17 Pro Simulator, iOS 26.4 (`23E244`). The clean checkout was at `c71ce75`, which includes assignments 1–5 and the Debug queue trace.
 
