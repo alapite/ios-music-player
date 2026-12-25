@@ -6,15 +6,22 @@ enum ArtistSpacingShuffle {
         using generator: inout Generator
     ) -> [LibraryEntry] {
         guard entries.count > 1 else { return entries }
+        return interleave(groupByArtist(entries), using: &generator)
+    }
 
-        var groups = groupByArtist(entries)
+    /// Orders every entry from the artist groups, keeping an artist's songs apart where possible.
+    static func interleave<Generator: RandomNumberGenerator>(
+        _ artistGroups: [[LibraryEntry]],
+        using generator: inout Generator
+    ) -> [LibraryEntry] {
+        var groups = artistGroups
         for index in groups.indices {
             groups[index].shuffle(using: &generator)
         }
 
         var weights = ArtistGroupWeights(groups.map(\.count))
         var result: [LibraryEntry] = []
-        result.reserveCapacity(entries.count)
+        result.reserveCapacity(weights.total)
         var previousGroup: ArtistGroupWeights.Group?
         while weights.total > 0 {
             let group = nextGroup(in: weights, after: previousGroup, using: &generator)
@@ -26,7 +33,7 @@ enum ArtistSpacingShuffle {
         return result
     }
 
-    private static func groupByArtist(_ entries: [LibraryEntry]) -> [[LibraryEntry]] {
+    static func groupByArtist(_ entries: [LibraryEntry]) -> [[LibraryEntry]] {
         var groups: [[LibraryEntry]] = []
         var indicesByArtist: [String: Int] = [:]
         let foldingLocale = Locale(identifier: "en_US_POSIX")
