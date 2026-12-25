@@ -5,6 +5,10 @@ struct LiveMusicAuthorization: LibraryAuthorizing {
     private let readStatus: @MainActor () -> MusicAuthorization.Status
     private let requestStatus: @MainActor () async -> MusicAuthorization.Status
 
+    #if DEBUG
+    var onRead: (@MainActor (LibraryAuthorizationStatus) -> Void)?
+    #endif
+
     init(
         readStatus: @escaping @MainActor () -> MusicAuthorization.Status = { MusicAuthorization.currentStatus },
         requestStatus: @escaping @MainActor () async -> MusicAuthorization.Status = { await MusicAuthorization.request() }
@@ -13,7 +17,13 @@ struct LiveMusicAuthorization: LibraryAuthorizing {
         self.requestStatus = requestStatus
     }
 
-    var status: LibraryAuthorizationStatus { Self.map(readStatus()) }
+    var status: LibraryAuthorizationStatus {
+        let status = Self.map(readStatus())
+        #if DEBUG
+        onRead?(status)
+        #endif
+        return status
+    }
 
     func request() async -> LibraryAuthorizationStatus {
         Self.map(await requestStatus())

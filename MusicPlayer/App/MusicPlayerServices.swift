@@ -19,18 +19,28 @@ struct MusicPlayerServices {
         }
         #endif
 
-        let authorization = LiveMusicAuthorization()
         let store = LiveSongStore()
         let player = LiveSystemMusicPlayer(store: store)
         #if DEBUG
+        let diagnostics = PlaybackDiagnostics.requested(arguments: arguments)
+        var authorization = LiveMusicAuthorization()
+        authorization.onRead = diagnostics?.recordAuthorization
+        let library = LiveLibraryLoader(authorization: authorization, store: store)
+        library.diagnostics = diagnostics
+        player.diagnostics = diagnostics
         player.queueSubmissionTrace = QueueSubmissionTrace.requested(arguments: arguments)
+        let orderEntries = diagnostics?.timingShuffle(orderWithSystemRandomness) ?? orderWithSystemRandomness
+        #else
+        let authorization = LiveMusicAuthorization()
+        let library = LiveLibraryLoader(authorization: authorization, store: store)
+        let orderEntries = orderWithSystemRandomness
         #endif
         return Self(
             authorization: authorization,
-            library: LiveLibraryLoader(authorization: authorization, store: store),
+            library: library,
             collections: LiveCollectionLoader(authorization: authorization, store: store),
             player: player,
-            orderEntries: orderWithSystemRandomness
+            orderEntries: orderEntries
         )
     }
 

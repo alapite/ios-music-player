@@ -18,6 +18,7 @@ final class LiveSystemMusicPlayer: MusicPlaying {
 
     #if DEBUG
     var queueSubmissionTrace: QueueSubmissionTrace?
+    var diagnostics: PlaybackDiagnostics?
     #endif
 
     init(
@@ -37,15 +38,33 @@ final class LiveSystemMusicPlayer: MusicPlaying {
         guard !submitting else { throw Rejection.submissionInProgress }
         guard !entries.isEmpty else { throw Rejection.emptyQueue }
 
-        let songs = try store.resolve(generation: generation, songIDs: entries.map(\.songID))
+        #if DEBUG
+        var timer = diagnostics?.beginSubmission()
+        #endif
+        let songs: [Song]
+        do {
+            songs = try store.resolve(generation: generation, songIDs: entries.map(\.songID))
+        } catch {
+            #if DEBUG
+            if let timer {
+                diagnostics?.recordSubmission(count: entries.count, timer: timer, failure: ("resolution failed", error))
+            }
+            #endif
+            throw error
+        }
         try Task.checkCancellation()
 
         submitting = true
         defer { submitting = false }
+        #if DEBUG
+        timer?.finish("resolution")
+        if let timer { diagnostics?.willAssign(entries.map(\.songID), timer: timer) }
+        #endif
         // Resolution and assignment share a single main-actor turn.
         driver.disableShuffle()
         driver.replaceQueue(with: songs)
         #if DEBUG
+        timer?.finish("assignment")
         let trace = queueSubmissionTrace
         let submittedAt = trace.map { _ in Date.now }
         defer {
@@ -57,7 +76,17 @@ final class LiveSystemMusicPlayer: MusicPlaying {
         #endif
         do {
             try await driver.play()
+            #if DEBUG
+            timer?.finish("play")
+            if let timer { diagnostics?.recordSubmission(count: songs.count, timer: timer) }
+            #endif
         } catch {
+            #if DEBUG
+            timer?.finish("play")
+            if let timer {
+                diagnostics?.recordSubmission(count: songs.count, timer: timer, failure: ("start failed", error))
+            }
+            #endif
             throw PreparedQueuePlaybackError(cause: error)
         }
     }
@@ -73,11 +102,17 @@ final class LiveSystemMusicPlayer: MusicPlaying {
         }
         var latest = readPlaybackState()
         continuation.yield(latest)
+        #if DEBUG
+        diagnostics?.recordObservation(latest)
+        #endif
         let subscription = driver.observeChanges { [weak self] in
             guard let self else { return }
             let current = self.readPlaybackState()
             guard current != latest else { return }
             latest = current
+            #if DEBUG
+            diagnostics?.recordObservation(current)
+            #endif
             continuation.yield(current)
         }
         observations[id] = AnyCancellable {
@@ -88,7 +123,7 @@ final class LiveSystemMusicPlayer: MusicPlaying {
     }
 
     func play() async throws {
-        try await driver.play()
+        try await reportingFailure(of: "play") { try await driver.play() }
     }
 
     func pause() {
@@ -96,11 +131,22 @@ final class LiveSystemMusicPlayer: MusicPlaying {
     }
 
     func skipToNextEntry() async throws {
-        try await driver.skipToNextEntry()
+        try await reportingFailure(of: "next") { try await driver.skipToNextEntry() }
     }
 
     func skipToPreviousEntry() async throws {
-        try await driver.skipToPreviousEntry()
+        try await reportingFailure(of: "previous") { try await driver.skipToPreviousEntry() }
+    }
+
+    private func reportingFailure(of command: String, _ operation: () async throws -> Void) async throws {
+        do {
+            try await operation()
+        } catch {
+            #if DEBUG
+            diagnostics?.recordTransportFailure(command, error: error)
+            #endif
+            throw error
+        }
     }
 
     private func readPlaybackState() -> PlaybackState {

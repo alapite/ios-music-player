@@ -15,6 +15,10 @@ final class LiveLibraryLoader: LibraryLoading {
     private let fetchPage: FetchPage
     private var activeLoad: UUID?
 
+    #if DEBUG
+    var diagnostics: PlaybackDiagnostics?
+    #endif
+
     init(
         authorization: any LibraryAuthorizing,
         store: LiveSongStore,
@@ -41,11 +45,17 @@ final class LiveLibraryLoader: LibraryLoading {
 
         var songs: [Song] = []
         var offset = 0
+        #if DEBUG
+        let loadStart = ContinuousClock.now
+        #endif
         while true {
             let result: Result<[Song], Error>
             do {
                 result = .success(try await fetchPage(offset, pageSize))
             } catch {
+                #if DEBUG
+                diagnostics?.recordLibraryFailure(error, discovered: offset, since: loadStart)
+                #endif
                 result = .failure(error)
             }
             try validate(loadID)
@@ -60,6 +70,9 @@ final class LiveLibraryLoader: LibraryLoading {
         let entries = Self.entries(for: songs)
         try validate(loadID)
         let generation = store.publish(songs)
+        #if DEBUG
+        diagnostics?.recordLibraryLoad(discovered: offset, playable: songs.count, since: loadStart)
+        #endif
         return LibrarySnapshot(generation: generation, entries: entries)
     }
 
